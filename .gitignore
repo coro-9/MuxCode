@@ -1,0 +1,22 @@
+# Local dependencies, build outputs and test state
+node_modules/
+.dev/
+.build/
+dist/
+dist-dev/
+dist-smoke/
+out/
+coverage/
+*.tsbuildinfo
+*.log
+*.tmp
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+# Editor and OS state
+.DS_Store
+Thumbs.db

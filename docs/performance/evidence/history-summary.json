@@ -1,0 +1,455 @@
+{
+  "sourceStudy": "September 2026 Mini Log Analyzer, bundled Codex 0.153.4",
+  "sourceReceiptSha256": "6c72b4a298b492bd4a21b3e822099c8c01bd36641078c13432332fef53605af0",
+  "experiments": {
+    "pre_path_fix": {
+      "task": "Mini Log Analyzer; three dependent task turns per arm",
+      "runDate": "2026-09-21",
+      "matchedPairs": 1,
+      "metrics": {
+        "inputTokens": {
+          "off": 359982,
+          "on": 304318,
+          "absoluteReduction": 55664,
+          "reductionPercent": 15.462995371990823
+        },
+        "cachedInputTokens": {
+          "off": 318720,
+          "on": 272384,
+          "absoluteReduction": 46336,
+          "reductionPercent": 14.538152610441768
+        },
+        "uncachedInputTokens": {
+          "off": 41262,
+          "on": 31934,
+          "absoluteReduction": 9328,
+          "reductionPercent": 22.60675682225777
+        },
+        "outputTokens": {
+          "off": 6784,
+          "on": 4670,
+          "absoluteReduction": 2114,
+          "reductionPercent": 31.161556603773583
+        },
+        "reasoningOutputTokens": {
+          "off": 2099,
+          "on": 1524,
+          "absoluteReduction": 575,
+          "reductionPercent": 27.39399714149595
+        },
+        "totalTokens": {
+          "off": 366766,
+          "on": 308988,
+          "absoluteReduction": 57778,
+          "reductionPercent": 15.753368632861278
+        },
+        "usageUpdateEvents": {
+          "off": 19,
+          "on": 17,
+          "absoluteReduction": 2,
+          "reductionPercent": 10.526315789473683
+        },
+        "wallSumMs": {
+          "off": 255551,
+          "on": 125705,
+          "absoluteReduction": 129846,
+          "reductionPercent": 50.81021009504953
+        }
+      },
+      "historicalAdjudication": {
+        "reportedVerdict": "OPENAI_ADAPTIVE_SAVINGS_EVIDENCE_COMPLETE_WITH_BRIDGE_PATCH",
+        "reportedQualityEquivalent": true,
+        "reportedThresholdLeg": "primary input tokens",
+        "inputReductionAtLeastTenPercent": true
+      },
+      "finalCommonTests": {
+        "off": {
+          "passed": 10,
+          "total": 10,
+          "exit": 0
+        },
+        "on": {
+          "passed": 10,
+          "total": 10,
+          "exit": 0
+        }
+      },
+      "reportedModel": "gpt-5.6-luna",
+      "armSourceCounts": {
+        "off": {
+          "primary": {
+            "totalTokens": 366766,
+            "inputTokens": 359982,
+            "cachedInputTokens": 318720,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 6784,
+            "reasoningOutputTokens": 2099,
+            "uncachedInputTokens": 41262
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "delta": {
+                "inputTokens": 138174,
+                "cachedInputTokens": 113408,
+                "outputTokens": 2735,
+                "reasoningOutputTokens": 703,
+                "totalTokens": 140909
+              },
+              "toolTextBytes": {
+                "command": 12969,
+                "dynamic": 0,
+                "total": 12969
+              },
+              "completed": true,
+              "promptSha256": "74a2b6ad561a7c0b89dc72a01a401075a0d2f4e61014b66091a20b53fbbb862a"
+            },
+            {
+              "turn": 2,
+              "delta": {
+                "totalTokens": 127339,
+                "inputTokens": 124539,
+                "cachedInputTokens": 113152,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 2800,
+                "reasoningOutputTokens": 923
+              },
+              "toolTextBytes": {
+                "command": 8109,
+                "dynamic": 0,
+                "total": 8109
+              },
+              "completed": true,
+              "promptSha256": "a3f4758537fc2bd2e32ee5f0f38f8e06f595110d379f3613ff2599de41bf48e4"
+            },
+            {
+              "turn": 3,
+              "delta": {
+                "totalTokens": 98518,
+                "inputTokens": 97269,
+                "cachedInputTokens": 92160,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 1249,
+                "reasoningOutputTokens": 473
+              },
+              "toolTextBytes": {
+                "command": 4241,
+                "dynamic": 0,
+                "total": 4241
+              },
+              "completed": true,
+              "promptSha256": "5036c95a8fabb0ab3a985982f3732b327e68fae7637cad3e6af701162ad68ef7"
+            }
+          ]
+        },
+        "on": {
+          "primary": {
+            "totalTokens": 308988,
+            "inputTokens": 304318,
+            "cachedInputTokens": 272384,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 4670,
+            "reasoningOutputTokens": 1524,
+            "uncachedInputTokens": 31934
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "delta": {
+                "inputTokens": 103287,
+                "cachedInputTokens": 83456,
+                "outputTokens": 1601,
+                "reasoningOutputTokens": 441,
+                "totalTokens": 104888
+              },
+              "toolTextBytes": {
+                "command": 1326,
+                "dynamic": 7451,
+                "total": 8777
+              },
+              "completed": true,
+              "promptSha256": "74a2b6ad561a7c0b89dc72a01a401075a0d2f4e61014b66091a20b53fbbb862a"
+            },
+            {
+              "turn": 2,
+              "delta": {
+                "totalTokens": 115507,
+                "inputTokens": 113591,
+                "cachedInputTokens": 104960,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 1916,
+                "reasoningOutputTokens": 544
+              },
+              "toolTextBytes": {
+                "command": 1718,
+                "dynamic": 5584,
+                "total": 7302
+              },
+              "completed": true,
+              "promptSha256": "a3f4758537fc2bd2e32ee5f0f38f8e06f595110d379f3613ff2599de41bf48e4"
+            },
+            {
+              "turn": 3,
+              "delta": {
+                "totalTokens": 88593,
+                "inputTokens": 87440,
+                "cachedInputTokens": 83968,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 1153,
+                "reasoningOutputTokens": 539
+              },
+              "toolTextBytes": {
+                "command": 0,
+                "dynamic": 4997,
+                "total": 4997
+              },
+              "completed": true,
+              "promptSha256": "5036c95a8fabb0ab3a985982f3732b327e68fae7637cad3e6af701162ad68ef7"
+            }
+          ]
+        }
+      },
+      "wireReceipts": [
+        {
+          "path": "OPENAI_ADAPTIVE_SAVINGS_QUAL/04_ARM_A_LUNA_NORMAL/arm-a-wire.jsonl",
+          "bytes": 754985,
+          "sha256": "dd26f4ab84a391f98ee67d27f437a4843154ad26d27e17a1051d01864405008e"
+        },
+        {
+          "path": "OPENAI_ADAPTIVE_SAVINGS_QUAL/05_ARM_B_LUNA_ADAPTIVE/arm-b-wire.jsonl",
+          "bytes": 445239,
+          "sha256": "ea81e772b8172bdfc5470a08db58468081ead1fcdbddf04b1648774babdfb496"
+        }
+      ],
+      "nativeAccessNote": "OFF could not run native Python tests. ON could. The effect of unequal tool access is unknown."
+    },
+    "post_path_fix": {
+      "task": "Mini Log Analyzer; three dependent task turns per arm",
+      "runDate": "2026-09-21",
+      "matchedPairs": 1,
+      "metrics": {
+        "inputTokens": {
+          "off": 297753,
+          "on": 283893,
+          "absoluteReduction": 13860,
+          "reductionPercent": 4.65486493838853
+        },
+        "cachedInputTokens": {
+          "off": 259584,
+          "on": 251136,
+          "absoluteReduction": 8448,
+          "reductionPercent": 3.2544378698224854
+        },
+        "uncachedInputTokens": {
+          "off": 38169,
+          "on": 32757,
+          "absoluteReduction": 5412,
+          "reductionPercent": 14.179045822526135
+        },
+        "outputTokens": {
+          "off": 5254,
+          "on": 4972,
+          "absoluteReduction": 282,
+          "reductionPercent": 5.367339170156072
+        },
+        "reasoningOutputTokens": {
+          "off": 1540,
+          "on": 1782,
+          "absoluteReduction": -242,
+          "reductionPercent": -15.714285714285714
+        },
+        "totalTokens": {
+          "off": 303007,
+          "on": 288865,
+          "absoluteReduction": 14142,
+          "reductionPercent": 4.667218909134112
+        },
+        "usageUpdateEvents": {
+          "off": 14,
+          "on": 15,
+          "absoluteReduction": -1,
+          "reductionPercent": -7.142857142857142
+        },
+        "wallSumMs": {
+          "off": 131803,
+          "on": 124970,
+          "absoluteReduction": 6833,
+          "reductionPercent": 5.184252255259744
+        },
+        "capturedCompletedToolTextBytes": {
+          "off": 44419,
+          "on": 28762,
+          "absoluteReduction": 15657,
+          "reductionPercent": 35.248429726018145
+        }
+      },
+      "historicalAdjudication": {
+        "reportedVerdict": "OPENAI_CURRENT_BUILD_SAVINGS_PROVEN_WITH_CAVEATS",
+        "reportedQualityEquivalent": true,
+        "reportedThresholdLeg": "received tool-output bytes",
+        "inputReductionAtLeastTenPercent": false,
+        "currentBuildMeansSeptember2026BuildOnly": true
+      },
+      "finalCommonTests": {
+        "off": {
+          "passed": 10,
+          "total": 10,
+          "exit": 0
+        },
+        "on": {
+          "passed": 10,
+          "total": 10,
+          "exit": 0
+        }
+      },
+      "reportedModel": "gpt-5.6-luna",
+      "armSourceCounts": {
+        "off": {
+          "primary": {
+            "totalTokens": 303007,
+            "inputTokens": 297753,
+            "cachedInputTokens": 259584,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 5254,
+            "reasoningOutputTokens": 1540,
+            "uncachedInputTokens": 38169
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "delta": {
+                "inputTokens": 95196,
+                "cachedInputTokens": 72192,
+                "outputTokens": 1919,
+                "reasoningOutputTokens": 535,
+                "totalTokens": 97115
+              },
+              "toolTextBytes": {
+                "command": 33979,
+                "dynamic": 0,
+                "total": 33979
+              },
+              "completed": true,
+              "promptSha256": "74a2b6ad561a7c0b89dc72a01a401075a0d2f4e61014b66091a20b53fbbb862a"
+            },
+            {
+              "turn": 2,
+              "delta": {
+                "totalTokens": 97376,
+                "inputTokens": 95368,
+                "cachedInputTokens": 84992,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 2008,
+                "reasoningOutputTokens": 631
+              },
+              "toolTextBytes": {
+                "command": 5763,
+                "dynamic": 0,
+                "total": 5763
+              },
+              "completed": true,
+              "promptSha256": "a3f4758537fc2bd2e32ee5f0f38f8e06f595110d379f3613ff2599de41bf48e4"
+            },
+            {
+              "turn": 3,
+              "delta": {
+                "totalTokens": 108516,
+                "inputTokens": 107189,
+                "cachedInputTokens": 102400,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 1327,
+                "reasoningOutputTokens": 374
+              },
+              "toolTextBytes": {
+                "command": 4677,
+                "dynamic": 0,
+                "total": 4677
+              },
+              "completed": true,
+              "promptSha256": "5036c95a8fabb0ab3a985982f3732b327e68fae7637cad3e6af701162ad68ef7"
+            }
+          ]
+        },
+        "on": {
+          "primary": {
+            "totalTokens": 288865,
+            "inputTokens": 283893,
+            "cachedInputTokens": 251136,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 4972,
+            "reasoningOutputTokens": 1782,
+            "uncachedInputTokens": 32757
+          },
+          "turns": [
+            {
+              "turn": 1,
+              "delta": {
+                "inputTokens": 107204,
+                "cachedInputTokens": 86272,
+                "outputTokens": 1719,
+                "reasoningOutputTokens": 374,
+                "totalTokens": 108923
+              },
+              "toolTextBytes": {
+                "command": 10025,
+                "dynamic": 7165,
+                "total": 17190
+              },
+              "completed": true,
+              "promptSha256": "74a2b6ad561a7c0b89dc72a01a401075a0d2f4e61014b66091a20b53fbbb862a"
+            },
+            {
+              "turn": 2,
+              "delta": {
+                "totalTokens": 83749,
+                "inputTokens": 81557,
+                "cachedInputTokens": 75776,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 2192,
+                "reasoningOutputTokens": 1057
+              },
+              "toolTextBytes": {
+                "command": 910,
+                "dynamic": 4796,
+                "total": 5706
+              },
+              "completed": true,
+              "promptSha256": "a3f4758537fc2bd2e32ee5f0f38f8e06f595110d379f3613ff2599de41bf48e4"
+            },
+            {
+              "turn": 3,
+              "delta": {
+                "totalTokens": 96193,
+                "inputTokens": 95132,
+                "cachedInputTokens": 89088,
+                "cacheWriteInputTokens": 0,
+                "outputTokens": 1061,
+                "reasoningOutputTokens": 351
+              },
+              "toolTextBytes": {
+                "command": 1028,
+                "dynamic": 4838,
+                "total": 5866
+              },
+              "completed": true,
+              "promptSha256": "5036c95a8fabb0ab3a985982f3732b327e68fae7637cad3e6af701162ad68ef7"
+            }
+          ]
+        }
+      },
+      "wireReceipts": [
+        {
+          "path": "OPENAI_POST_PATH_FIX_FINAL_AB/01_ARM_A_NORMAL/arm-a-wire.jsonl",
+          "bytes": 729540,
+          "sha256": "ab0d885ec4b4edc98e3c6124fc9d5344ae58888ccaa4ce4c2a043b4db5848778"
+        },
+        {
+          "path": "OPENAI_POST_PATH_FIX_FINAL_AB/02_ARM_B_ADAPTIVE/arm-b-wire.jsonl",
+          "bytes": 500381,
+          "sha256": "fd01dbb62aa0a2b54aa553a016402491f1dcbbd3b7e2a900be5466cea2a2af41"
+        }
+      ],
+      "nativeAccessNote": "Both arms could use the native Python runner. The primary-input reduction missed the prespecified 10% threshold; the recorded gate passed via completed tool-result text bytes."
+    }
+  }
+}

@@ -1,0 +1,1486 @@
+{
+  "version": 1,
+  "observedOrder": [
+    "r01",
+    "r02",
+    "r05",
+    "r06",
+    "r03",
+    "r04",
+    "r07",
+    "r08",
+    "r09",
+    "r10",
+    "r11",
+    "r12"
+  ],
+  "tasks": [
+    {
+      "task": "parcel-billing",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "files": [
+        {
+          "name": "docs/contract.md",
+          "bytes": 2662,
+          "sha256": "0dfcfc2e6d145268eab0c95190429d8aacbadab0e71955d4fb86bba4a3929147"
+        },
+        {
+          "name": "lib/calendar.mjs",
+          "bytes": 902,
+          "sha256": "cf464cb356d95dbc045a7afe5f469c885fe93d180e1a79d3ff17377dcf600f1d"
+        },
+        {
+          "name": "lib/customer-policy.mjs",
+          "bytes": 1173,
+          "sha256": "148d6c5ebee3693bb89305dafe303b6ad0f67db06056ef417e9de2a93db35f37"
+        },
+        {
+          "name": "lib/holidays.mjs",
+          "bytes": 618,
+          "sha256": "297a5aaac75ebff7044af60bf69233464091f3957769ebe4cdf210a2fe9328cb"
+        },
+        {
+          "name": "lib/money.mjs",
+          "bytes": 573,
+          "sha256": "d39a38e3dc405a5ff74efbebe51b6c3f1af36439f21c27ddf60332c0ec697ba2"
+        },
+        {
+          "name": "lib/packaging.mjs",
+          "bytes": 1103,
+          "sha256": "4fdfcc09a27b1cfaad7891fff2dd551bcb2268a679d2a09e2bfbad261c125be9"
+        },
+        {
+          "name": "lib/routes.mjs",
+          "bytes": 972,
+          "sha256": "06ad44013158fcfec49d23062e12b3dd342eefc668f9c9c8004669c1d52b457a"
+        },
+        {
+          "name": "lib/service-policy.mjs",
+          "bytes": 1267,
+          "sha256": "4520c47863e4cd3f5b55e0eb8baedbf7dd54a225d8d5f421c21f9d30c00ce8d0"
+        },
+        {
+          "name": "lib/tariffs.mjs",
+          "bytes": 3051,
+          "sha256": "8946752abcd8f3cce79976cbdfcf12e765ea325368f196adf1523f7a0f8cf464"
+        },
+        {
+          "name": "package.json",
+          "bytes": 78,
+          "sha256": "f86a283db9278ab72367d5cf4045f1e5eaef5564ba9c0e225f3ff32ea62cdfbc"
+        },
+        {
+          "name": "src/quote-shipment.mjs",
+          "bytes": 571,
+          "sha256": "250d0416c3dd5e14fbef97790b37f1bea10fe6cfce4e55bcab192ab86a67ec22"
+        }
+      ]
+    },
+    {
+      "task": "workspace-rebuild",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "files": [
+        {
+          "name": "data/change-policy.mjs",
+          "bytes": 824,
+          "sha256": "95f8e0324371d0818508fd7f937557d5582187c61aaebf50f470a3d0b6f9fac2"
+        },
+        {
+          "name": "data/global-inputs.mjs",
+          "bytes": 945,
+          "sha256": "9b59ae29536f09f801ad738ff26ac23b6e079c079512df732c40c3123337aa08"
+        },
+        {
+          "name": "data/workspaces.mjs",
+          "bytes": 5260,
+          "sha256": "1db82f90b99cf41fb38d7101f1c58740cd0337f175edd6ffdaeab623a0b3cc9d"
+        },
+        {
+          "name": "docs/contract.md",
+          "bytes": 2913,
+          "sha256": "d9fc4a91b28c7e93f3c41edf34d948d6f3a6f246f939e7fd5608bf43cd263f3c"
+        },
+        {
+          "name": "lib/classify.mjs",
+          "bytes": 1250,
+          "sha256": "e82f20d4c516f5488e551ac331acbd17a633d10e54319ea07383049786d4de96"
+        },
+        {
+          "name": "lib/graph.mjs",
+          "bytes": 1015,
+          "sha256": "0004582d6bdebb85ebe141891a2400eb43fb2efb308c40ea9178c27ec8f197c6"
+        },
+        {
+          "name": "lib/paths.mjs",
+          "bytes": 569,
+          "sha256": "cbe188371ed9d41daa5ceab15d8609dcece034ca1853725516c83cb65fcc2982"
+        },
+        {
+          "name": "package.json",
+          "bytes": 81,
+          "sha256": "30ca941efb85ae0f0ddba84bc5e471c5d0643007b2a10aa09438319a3c92eccf"
+        },
+        {
+          "name": "src/plan-rebuild.mjs",
+          "bytes": 484,
+          "sha256": "ab714ccfc935ce8cc54c2814460abaed302290e9f525050f3e6f584aed65623b"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "slot": "r01",
+      "task": "parcel-billing",
+      "arm": "sol",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "8a2a7abeee4fe910c5c42a17fa29a5686ad37469ec17b013f4f2c0a4730e78f1",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 36042,
+        "cachedInputTokens": 20608,
+        "outputTokens": 1327,
+        "reasoningOutputTokens": 158,
+        "totalTokens": 37369
+      },
+      "elapsedMs": 33080,
+      "driverCpuMs": 2204,
+      "configurationMs": 1215,
+      "turnMs": 31794,
+      "allToolSchemaBytes": 358,
+      "ecoSchemas": [],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 1,
+      "repetition": 1,
+      "orderObserved": 1,
+      "originalTrialSha256": "89f2a75391ab6db7f1557889f78341a9e330dd90cb96a8921211680e7d64d7cf",
+      "originalGradeSha256": "8f3df9ceef6d8101023441b0fd6c4204c9895153ac98970a41140dd5cbc79618",
+      "peakSampledTreeMiB": 363.45,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2662,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 902,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1173,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 618,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 573,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1103,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 972,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1267,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 3051,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 78,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 571,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r02",
+      "task": "parcel-billing",
+      "arm": "eco",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "27a429ca7e4ccbe51d213217a0c260d491d2950ba7fa6f49c94584f9fab170fe",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 4,
+      "tokens": {
+        "inputTokens": 58218,
+        "cachedInputTokens": 26112,
+        "outputTokens": 1329,
+        "reasoningOutputTokens": 63,
+        "totalTokens": 59547
+      },
+      "elapsedMs": 38659,
+      "driverCpuMs": 2703,
+      "configurationMs": 3617,
+      "turnMs": 34972,
+      "allToolSchemaBytes": 4735,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file",
+        "eco_run_test",
+        "eco_windows_os_info",
+        "eco_vscode_open"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 1,
+      "repetition": 1,
+      "orderObserved": 2,
+      "originalTrialSha256": "17e72ee7b281cba4fa215dc5b69e6b00daf242975bc4e65cf4b10bea9b7ef1a4",
+      "originalGradeSha256": "3b791f0fd8e28b99ca3bcd9c0b2ec0f74485548917e877db452c830da3385843",
+      "peakSampledTreeMiB": 2960.98,
+      "toolCalls": [
+        {
+          "name": "eco_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2696,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 936,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1214,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 652,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 604,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1138,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 1004,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1307,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 1442,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 108,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 611,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 1334,
+          "success": true
+        },
+        {
+          "name": "eco_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 822,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r03",
+      "task": "parcel-billing",
+      "arm": "adaptive",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "a4fad48bec01bd25209fc5d0a1c0e5b8c3c4aa9fdc7a211283f5cfa06c119033",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 37431,
+        "cachedInputTokens": 10880,
+        "outputTokens": 1325,
+        "reasoningOutputTokens": 125,
+        "totalTokens": 38756
+      },
+      "elapsedMs": 39032,
+      "driverCpuMs": 2611,
+      "configurationMs": 4214,
+      "turnMs": 34125,
+      "allToolSchemaBytes": 2807,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 1,
+      "repetition": 1,
+      "orderObserved": 5,
+      "originalTrialSha256": "aa825a20a5d5535039005bd7d8a6835efb9ef391e0facb1654169fc4044ece05",
+      "originalGradeSha256": "095eb319a932536c12481849a65c115cb7db65e643067b5b756f935ec52532f5",
+      "peakSampledTreeMiB": 3365.43,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2662,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 902,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1173,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 573,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 618,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1103,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 972,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1267,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 3051,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 78,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 571,
+          "success": true
+        }
+      ],
+      "jevTransport": {
+        "postCount": 1,
+        "responseReceived": true,
+        "httpStatus": 200,
+        "model": "jev-1.14.0",
+        "retries": 0,
+        "wallMs": 595.3,
+        "remoteResponseParsed": true,
+        "bundle": "EDIT",
+        "confidence": 0.82,
+        "inputTokens": 699,
+        "outputTokens": 82,
+        "fallbackUsed": false,
+        "fallbackReason": null
+      },
+      "routing": {
+        "decisionProvider": "jev",
+        "decisionModel": "jev-1.14.0",
+        "decisionBundle": "EDIT",
+        "decisionConfidence": 0.82,
+        "resolvedCapabilities": [
+          "read",
+          "write",
+          "patch"
+        ],
+        "fallbackUsed": false,
+        "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b"
+      }
+    },
+    {
+      "slot": "r04",
+      "task": "workspace-rebuild",
+      "arm": "adaptive",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "883ef733295d1a3340262c50f19f7bd2b0b567741a4fe61c11b2e0135b51944f",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 36945,
+        "cachedInputTokens": 21376,
+        "outputTokens": 1834,
+        "reasoningOutputTokens": 347,
+        "totalTokens": 38779
+      },
+      "elapsedMs": 52861,
+      "driverCpuMs": 2187,
+      "configurationMs": 2769,
+      "turnMs": 49650,
+      "allToolSchemaBytes": 2807,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 2,
+      "repetition": 1,
+      "orderObserved": 6,
+      "originalTrialSha256": "06b9735be42f7dc13e4579af7934b2b38355a7bedbb755ed5fe07bb2a4e2ac9a",
+      "originalGradeSha256": "53145c37099e8586dcae5414da48786d657cbaf4ea8d6ea0ae6fd437cb00316f",
+      "peakSampledTreeMiB": 3156.91,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        }
+      ],
+      "jevTransport": {
+        "postCount": 1,
+        "responseReceived": true,
+        "httpStatus": 200,
+        "model": "jev-1.14.0",
+        "retries": 0,
+        "wallMs": 366.91,
+        "remoteResponseParsed": true,
+        "bundle": "EDIT",
+        "confidence": 0.82,
+        "inputTokens": 689,
+        "outputTokens": 82,
+        "fallbackUsed": false,
+        "fallbackReason": null
+      },
+      "routing": {
+        "decisionProvider": "jev",
+        "decisionModel": "jev-1.14.0",
+        "decisionBundle": "EDIT",
+        "decisionConfidence": 0.82,
+        "resolvedCapabilities": [
+          "read",
+          "write",
+          "patch"
+        ],
+        "fallbackUsed": false,
+        "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f"
+      }
+    },
+    {
+      "slot": "r05",
+      "task": "workspace-rebuild",
+      "arm": "sol",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "2b1371778e90f183d02e92ecb3bac319c9548b9c7e1363a7422b444add4128a0",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 35573,
+        "cachedInputTokens": 20608,
+        "outputTokens": 1594,
+        "reasoningOutputTokens": 235,
+        "totalTokens": 37167
+      },
+      "elapsedMs": 42219,
+      "driverCpuMs": 2452,
+      "configurationMs": 1215,
+      "turnMs": 40923,
+      "allToolSchemaBytes": 358,
+      "ecoSchemas": [],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 2,
+      "repetition": 1,
+      "orderObserved": 3,
+      "originalTrialSha256": "df67c2f27f0db4d1c5580cd9abd961260ec8de20ca53855999604707aa13f668",
+      "originalGradeSha256": "616b7af5a840393d74fcb2b9b6bd2f9f394974feaacbd1623626bae8022ec8b3",
+      "peakSampledTreeMiB": 366.68,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r06",
+      "task": "workspace-rebuild",
+      "arm": "eco",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "7f4edb00ac1c182d11aef2d700a86f32e1a03b57a87fa98a7e628e4aeb62339b",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 37915,
+        "cachedInputTokens": 10880,
+        "outputTokens": 1703,
+        "reasoningOutputTokens": 283,
+        "totalTokens": 39618
+      },
+      "elapsedMs": 44091,
+      "driverCpuMs": 2407,
+      "configurationMs": 2713,
+      "turnMs": 41304,
+      "allToolSchemaBytes": 4735,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file",
+        "eco_run_test",
+        "eco_windows_os_info",
+        "eco_vscode_open"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 2,
+      "repetition": 1,
+      "orderObserved": 4,
+      "originalTrialSha256": "1a735c7fc8f85d9aadcbea513c8004b465dee9640dcf25be3dab1aa013175a89",
+      "originalGradeSha256": "94d5f1a96d4709a9bbff3952d548fe052af2ff5814f8ec446b4eb6b28f640599",
+      "peakSampledTreeMiB": 2775.55,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r07",
+      "task": "parcel-billing",
+      "arm": "adaptive",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "7c59da15cbc5fadccfef8956c2d9e4b0cc44f20c36c056eef1c620ab8ca75dec",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 37500,
+        "cachedInputTokens": 21504,
+        "outputTokens": 1312,
+        "reasoningOutputTokens": 91,
+        "totalTokens": 38812
+      },
+      "elapsedMs": 35956,
+      "driverCpuMs": 2046,
+      "configurationMs": 2694,
+      "turnMs": 32834,
+      "allToolSchemaBytes": 2807,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 3,
+      "repetition": 2,
+      "orderObserved": 7,
+      "originalTrialSha256": "eeebab3e4b4590a24b36f881dc6daf00265309e7b69ccd1151ec1919550f2734",
+      "originalGradeSha256": "39aad7ef458f47c808688a1c12909b7f0c16dcafcf9f7c324867359df3264198",
+      "peakSampledTreeMiB": 3201.05,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2662,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 902,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1173,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 618,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 573,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1103,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 972,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1267,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 3051,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 78,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 571,
+          "success": true
+        }
+      ],
+      "jevTransport": {
+        "postCount": 1,
+        "responseReceived": true,
+        "httpStatus": 200,
+        "model": "jev-1.14.0",
+        "retries": 0,
+        "wallMs": 351.37,
+        "remoteResponseParsed": true,
+        "bundle": "EDIT",
+        "confidence": 0.85,
+        "inputTokens": 699,
+        "outputTokens": 82,
+        "fallbackUsed": false,
+        "fallbackReason": null
+      },
+      "routing": {
+        "decisionProvider": "jev",
+        "decisionModel": "jev-1.14.0",
+        "decisionBundle": "EDIT",
+        "decisionConfidence": 0.85,
+        "resolvedCapabilities": [
+          "read",
+          "write",
+          "patch"
+        ],
+        "fallbackUsed": false,
+        "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b"
+      }
+    },
+    {
+      "slot": "r08",
+      "task": "parcel-billing",
+      "arm": "eco",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "ea93fe54c9d92a676c9d140ec2f7de01d5ef63ca1e7c3ba2d97d3c23d01a162e",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 2,
+      "tokens": {
+        "inputTokens": 26858,
+        "cachedInputTokens": 11008,
+        "outputTokens": 1347,
+        "reasoningOutputTokens": 173,
+        "totalTokens": 28205
+      },
+      "elapsedMs": 35353,
+      "driverCpuMs": 2032,
+      "configurationMs": 2604,
+      "turnMs": 32687,
+      "allToolSchemaBytes": 4735,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file",
+        "eco_run_test",
+        "eco_windows_os_info",
+        "eco_vscode_open"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 3,
+      "repetition": 2,
+      "orderObserved": 8,
+      "originalTrialSha256": "90cd38ccd19d885227fbdf1352a2699fa65a6b17c26173abccfcc23946e09b9e",
+      "originalGradeSha256": "4a3c619d9330b97110bc324a6f45d020fcbd7a30a7a8f76d04c08fe15df6a399",
+      "peakSampledTreeMiB": 3134.07,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2662,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 902,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1173,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 618,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 573,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1103,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 972,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1267,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 3051,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 78,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 571,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r09",
+      "task": "parcel-billing",
+      "arm": "sol",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "523a9cf62fa86cdb834efaa11af55234d2bd7fae31421f403da12b9459cf3941",
+      "inventorySha256": "31e3e00ae7e17f9338585edd29db2ac04afca7e5060ecef0306c3aa95efb9ff1",
+      "promptSha256": "c45d883e57693211b03548fe3d1f8a3d8f1ce4ffc9e48bafbcc7da261b83b43b",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 36125,
+        "cachedInputTokens": 10240,
+        "outputTokens": 1412,
+        "reasoningOutputTokens": 157,
+        "totalTokens": 37537
+      },
+      "elapsedMs": 38853,
+      "driverCpuMs": 1671,
+      "configurationMs": 1150,
+      "turnMs": 37642,
+      "allToolSchemaBytes": 358,
+      "ecoSchemas": [],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 3,
+      "repetition": 2,
+      "orderObserved": 9,
+      "originalTrialSha256": "7f447b6cdde200cb57941c153f9b614fb5742124fe95f1f6a32f94605d6b92c8",
+      "originalGradeSha256": "7ccb7a05189d7bfb9f7cd2281c14ee3a1783e02c707fada01d9f93f1aaa22552",
+      "peakSampledTreeMiB": 701.77,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2662,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/calendar.mjs",
+          "returnedUtf8Bytes": 902,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/customer-policy.mjs",
+          "returnedUtf8Bytes": 1173,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/holidays.mjs",
+          "returnedUtf8Bytes": 618,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/money.mjs",
+          "returnedUtf8Bytes": 573,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/packaging.mjs",
+          "returnedUtf8Bytes": 1103,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/routes.mjs",
+          "returnedUtf8Bytes": 972,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/service-policy.mjs",
+          "returnedUtf8Bytes": 1267,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/tariffs.mjs",
+          "returnedUtf8Bytes": 3051,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 78,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/quote-shipment.mjs",
+          "returnedUtf8Bytes": 571,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r10",
+      "task": "workspace-rebuild",
+      "arm": "eco",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "e487d34ad67ddf9fc05f4a7ec289acedf6f6b214f4bb066f87032d667901cb97",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 37997,
+        "cachedInputTokens": 22144,
+        "outputTokens": 1839,
+        "reasoningOutputTokens": 391,
+        "totalTokens": 39836
+      },
+      "elapsedMs": 46084,
+      "driverCpuMs": 1812,
+      "configurationMs": 2560,
+      "turnMs": 43462,
+      "allToolSchemaBytes": 4735,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file",
+        "eco_run_test",
+        "eco_windows_os_info",
+        "eco_vscode_open"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 4,
+      "repetition": 2,
+      "orderObserved": 10,
+      "originalTrialSha256": "3d2acb55ea4e979fdfa45bb16d75f5af484e50ec658b7bb097a809fc03db64e4",
+      "originalGradeSha256": "494a5fa63bb582c4d0e6851bd4ad62c05c619922c3f82dcb7f2c60b646740541",
+      "peakSampledTreeMiB": 3152.2,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r11",
+      "task": "workspace-rebuild",
+      "arm": "sol",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "81625934d5625c8d6f82023d726fe89829b71a5a914f79d6c82a2af9b1ba35ef",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 39487,
+        "cachedInputTokens": 22656,
+        "outputTokens": 1784,
+        "reasoningOutputTokens": 353,
+        "totalTokens": 41271
+      },
+      "elapsedMs": 44760,
+      "driverCpuMs": 2032,
+      "configurationMs": 1108,
+      "turnMs": 43588,
+      "allToolSchemaBytes": 358,
+      "ecoSchemas": [],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 4,
+      "repetition": 2,
+      "orderObserved": 11,
+      "originalTrialSha256": "868aad9304fedf495979c9f5e2b3d009adcaadce44a015a5ba7461f9969d1bb4",
+      "originalGradeSha256": "0e0fede2c5371c6fb2b7cd294a5e5592286444d432c3a15e59fb02b27126af61",
+      "peakSampledTreeMiB": 692.82,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        }
+      ],
+      "jevTransport": null,
+      "routing": null
+    },
+    {
+      "slot": "r12",
+      "task": "workspace-rebuild",
+      "arm": "adaptive",
+      "model": "gpt-6.1-sol",
+      "effortRequested": "medium",
+      "effectiveEffortConfirmed": false,
+      "status": "answered",
+      "candidateSha256": "9bc4ea7b5b537529a2895e089d934c9cdbb1205809a13394f91a66fdbc60377e",
+      "inventorySha256": "f028405f311d886dee81ab09ea451db8c9e9b96910dec3a2414dfe835843b046",
+      "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f",
+      "turnStarts": 1,
+      "usageEvents": 3,
+      "tokens": {
+        "inputTokens": 36953,
+        "cachedInputTokens": 10624,
+        "outputTokens": 1760,
+        "reasoningOutputTokens": 366,
+        "totalTokens": 38713
+      },
+      "elapsedMs": 44887,
+      "driverCpuMs": 1640,
+      "configurationMs": 2562,
+      "turnMs": 41858,
+      "allToolSchemaBytes": 2807,
+      "ecoSchemas": [
+        "eco_read_file",
+        "eco_write_file",
+        "eco_patch_file"
+      ],
+      "quotaAttributed": null,
+      "billableSolRequests": null,
+      "block": 4,
+      "repetition": 2,
+      "orderObserved": 12,
+      "originalTrialSha256": "885b4702f54bbeb3974c74f5a4f1e9dd92447fdeb154d4ce1fb4a305240eb550",
+      "originalGradeSha256": "df69915eca3a61c195f76a2fc2d67c0b4a4bc067e12c227485f8b1f62c106407",
+      "peakSampledTreeMiB": 3150.96,
+      "toolCalls": [
+        {
+          "name": "workspace_read_file",
+          "path": "docs/contract.md",
+          "returnedUtf8Bytes": 2913,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/change-policy.mjs",
+          "returnedUtf8Bytes": 824,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/global-inputs.mjs",
+          "returnedUtf8Bytes": 945,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "data/workspaces.mjs",
+          "returnedUtf8Bytes": 5260,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/classify.mjs",
+          "returnedUtf8Bytes": 1250,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/graph.mjs",
+          "returnedUtf8Bytes": 1015,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "lib/paths.mjs",
+          "returnedUtf8Bytes": 569,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "package.json",
+          "returnedUtf8Bytes": 81,
+          "success": true
+        },
+        {
+          "name": "workspace_read_file",
+          "path": "src/plan-rebuild.mjs",
+          "returnedUtf8Bytes": 484,
+          "success": true
+        }
+      ],
+      "jevTransport": {
+        "postCount": 1,
+        "responseReceived": true,
+        "httpStatus": 200,
+        "model": "jev-1.14.0",
+        "retries": 0,
+        "wallMs": 404.02,
+        "remoteResponseParsed": true,
+        "bundle": "EDIT",
+        "confidence": 0.83,
+        "inputTokens": 689,
+        "outputTokens": 82,
+        "fallbackUsed": false,
+        "fallbackReason": null
+      },
+      "routing": {
+        "decisionProvider": "jev",
+        "decisionModel": "jev-1.14.0",
+        "decisionBundle": "EDIT",
+        "decisionConfidence": 0.83,
+        "resolvedCapabilities": [
+          "read",
+          "write",
+          "patch"
+        ],
+        "fallbackUsed": false,
+        "promptSha256": "6e4d5f9ce3a232b894313b476ddc387612d562ff286abf461dc5c25fade46e7f"
+      }
+    }
+  ],
+  "originalCurrentResultsSha256": "34d9570fa07fcb0620254a535b544430ef221ce6423d75c0503cb8cd8aab4fb2",
+  "originalMatchedComparisonSha256": "4ff11fbe86b08076e82c9b376c13c5fcb6234df857495e151b8aacd5188d1c4d",
+  "originalResourceReceiptSha256": "116755bb4cc068138c3eb73d63b23f1237cf799622df8ed7f382fd2bdb05fbbc"
+}

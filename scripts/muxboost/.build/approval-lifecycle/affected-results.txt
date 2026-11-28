@@ -1,0 +1,44 @@
+✔ R1-01 fresh native session sends normally; no recovery or extra host is created (5.4747ms)
+✔ R1-02/03/04/05/06 persist and restart A/B twice; exact native resume first, safe recovery stays conversation-bound (8.7125ms)
+✔ R1 native resume that works retains its ID and never creates a replacement (0.4945ms)
+✔ R1-07 safe context excludes opaque fields, status/failure text, old tool calls and old attachments; current attachments survive (0.3046ms)
+✔ R1-08 stale/cross-provider binding is refused; no metadata migration or deletion for ordinary records (0.5936ms)
+✔ R1-09/10 auth, transport, other projection errors, tool activity, and visible output never trigger recovery (2.6211ms)
+✔ R1 recovery commits its binding before inference; persistence refusal leaves original binding and sends nothing new (0.572ms)
+✔ R1 Stop during recovery withholds inference; pending seed survives crash/hydration (1.0509ms)
+✔ R1 retries at most once, and rejects native identity substitution (0.7648ms)
+▶ provider core
+  ✔ sends remote cancellation before teardown and still tears down if cancel fails (3.4062ms)
+  ✔ preserves event observers after failed disposal until a successful retry (0.6658ms)
+  ✔ rejects duplicate registration and separates equal model names by provider/account (0.3176ms)
+  ✔ does not fabricate missing capabilities (0.5026ms)
+  ✔ keeps stop on the originating runtime and reserves a project across providers (0.6328ms)
+  ✔ rejects old generation deltas, completion, and approval results (0.4467ms)
+  ✔ requires offered choices and binds approvals to one session/run with single use (1.5085ms)
+  ✔ never resumes another account and creates sessions without sending context (0.3315ms)
+  ✔ isolates provider disposal failures and reports incomplete teardown (0.5125ms)
+✔ provider core (9.5338ms)
+▶ thin Muse facade
+  ✔ Stop or disconnect during native Skill preparation prevents a subsequent host turn (2.2658ms)
+  ✔ retains lastProven AND hostReady; proven but stopped never logs in twice (0.8468ms)
+  ✔ delegates mapping/session/model/turn/stop/approval without constructing a host (1.0529ms)
+  ✔ disconnects only routing and invalidates old generations, leaving official auth untouched (0.3279ms)
+  ✔ returns unavailable quota without creating a session or model turn (1.8048ms)
+✔ thin Muse facade (7.4696ms)
+▶ Muse catalog session resolution (provider-neutral catalog)
+  ✔ uses the official sessionless model/list query through the production host (1.7561ms)
+  ✔ resolves the catalog with no caller session from any live host session (0.4095ms)
+  ✔ prefers the caller session and falls back without fabricating (0.288ms)
+  ✔ discovers globally when connected but sessionless without creating a session (0.4907ms)
+  ✔ never treats a foreign runtime id as a valid session (0.5653ms)
+  ✔ surfaces host catalog outages instead of an empty list (0.6343ms)
+  ✔ drops late catalog results across connection generations (0.4494ms)
+✔ Muse catalog session resolution (provider-neutral catalog) (5.213ms)
+ℹ tests 30
+ℹ suites 3
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 134.486

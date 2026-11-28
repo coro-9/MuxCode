@@ -1,0 +1,16 @@
+{
+  "name": "@muse-code-desktop/persistence",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/store.js",
+  "types": "dist/store.d.ts",
+  "exports": {
+    ".": { "types": "./dist/store.d.ts", "default": "./dist/store.js" },
+    "./store": { "types": "./dist/store.d.ts", "default": "./dist/store.js" }
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js"
+  }
+}

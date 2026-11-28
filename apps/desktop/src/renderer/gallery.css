@@ -1,0 +1,39 @@
+/* Gallery-only layout (dist-dev fixtures). Token aliases only. */
+.gal-root { max-width: var(--thread-max); margin: 0 auto; padding: 32px 24px 64px; }
+.gal-head { display: flex; align-items: center; gap: 12px; margin-block-end: 24px; }
+.gal-head h1 { margin: 0; font: 600 22px/30px var(--font-stack); }
+.gal-sub { margin: 0; color: var(--text-secondary); font: 12px/18px var(--font-stack); }
+.gal-section { margin-block-end: 32px; }
+.gal-section > h2 { margin: 0 0 12px; font: 600 13px/20px var(--font-stack); }
+.gal-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-block-end: 12px; }
+.gal-col { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.gal-icon-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 4px; border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text-secondary);
+}
+.gal-icon-cell code { font: 12px/18px var(--font-mono); }
+.gal-title { font: 600 var(--font-title)/var(--leading-title) var(--font-stack); margin: 0 0 8px; }
+.gal-prose { font: 15px/24px var(--font-stack); margin: 0 0 8px; max-width: 72ch; }
+.gal-ui { font: 600 13px/20px var(--font-stack); margin: 0 0 8px; }
+.gal-desc { font: 12px/18px var(--font-stack); color: var(--text-secondary); margin: 0 0 8px; }
+.gal-code { font: 13px/20px var(--font-mono); margin: 0; }
+.gal-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+  font: 600 13px/20px var(--font-stack);
+}
+.gal-chip-ok { background: var(--success-subtle); border-color: var(--success); color: var(--text); }
+.gal-chip-warn { background: var(--warning-subtle); border-color: var(--warning); color: var(--text); }
+.gal-chip-bad { background: var(--danger-subtle); border-color: var(--danger); color: var(--text); }
+/* Fixture overlays render in-flow so all states fit one page.
+ * (Gallery-only: the portaled menu is static here; production is fixed.) */
+#overlay-layer .menu-pop { position: static; margin: 12px 0; }
+.gal-section .dialog-backdrop,
+.gal-section .drawer-backdrop { display: none; }
+.gal-section .dialog { box-shadow: var(--shadow-menu); }
+.gal-section .drawer {
+  position: static; height: 220px; width: min(320px, 100%);
+  border: 1px solid var(--border); box-shadow: var(--shadow-menu);
+}

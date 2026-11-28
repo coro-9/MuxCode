@@ -1,0 +1,11 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
+import { verifiedElectronZipDirectory } from './offline-electron.mjs';
+const bytes=Buffer.from('SYNTHETIC_ELECTRON_ARCHIVE'),name='electron-v33.2.1-win32-x64.zip';
+function fixture(t){const root=mkdtempSync(join(tmpdir(),'muxcode-offline-electron-'));t.after(()=>{assert(resolve(root).startsWith(resolve(tmpdir())+sep));assert(root.includes('muxcode-offline-electron-'));rmSync(root,{recursive:true,force:true});});const write=(p,v)=>{mkdirSync(join(root,p,'..'),{recursive:true});writeFileSync(join(root,p),JSON.stringify(v));};write('package.json',{devDependencies:{electron:'33.2.1'}});write('package-lock.json',{packages:{'node_modules/electron':{version:'33.2.1'}}});write('node_modules/electron/package.json',{version:'33.2.1'});write('node_modules/electron/checksums.json',{[name]:createHash('sha256').update(bytes).digest('hex')});mkdirSync(join(root,'cache'));writeFileSync(join(root,'cache',name),bytes);return {root,write,cache:join(root,'cache')};}
+test('absent override is inert; exact selected physical cache accepted',t=>{const f=fixture(t);assert.equal(verifiedElectronZipDirectory(f.root,undefined),undefined);assert.equal(verifiedElectronZipDirectory(f.root,f.cache),f.cache);});
+for(const mode of ['relative','empty','corrupt','wrong-installed','wrong-lock','wrong-selection','missing-pin','linked'])test('offline archive refuses '+mode,t=>{const f=fixture(t);let cache=f.cache;if(mode==='relative')cache='cache';if(mode==='empty')cache='';if(mode==='corrupt')writeFileSync(join(cache,name),'wrong');if(mode==='wrong-installed')f.write('node_modules/electron/package.json',{version:'33.2.2'});if(mode==='wrong-lock')f.write('package-lock.json',{packages:{'node_modules/electron':{version:'33.2.2'}}});if(mode==='wrong-selection')f.write('package.json',{devDependencies:{electron:'^33.2.1'}});if(mode==='missing-pin')f.write('node_modules/electron/checksums.json',{});if(mode==='linked'){cache=join(f.root,'link');symlinkSync(f.cache,cache,'junction');}assert.throws(()=>verifiedElectronZipDirectory(f.root,cache),/OFFLINE_ELECTRON|PACKAGE_INPUT/);});

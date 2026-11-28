@@ -1,0 +1,14 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {Artifacts} from '../../apps/desktop/src/main/muxboost/artifacts.js';
+import {assetRoot} from '../../apps/desktop/src/main/muxboost/owned-paths.js';
+import {RepoTools} from '../../apps/desktop/src/main/muxboost/tools.js';
+import {MuxBoostDeterministicVerifier} from '../../apps/desktop/src/main/muxboost/verifier.js';
+import {heldOut,fixtureInput} from './pass-four-fixtures.js';
+const out=resolve('scripts/muxboost/.build/pass-four'),path=join(out,'measurements.json'),m=JSON.parse(await readFile(path,'utf8'));
+const tools=new RepoTools(new Artifacts(assetRoot()),async()=>join(out,'quality-project')),verifier=new MuxBoostDeterministicVerifier(tools),input=await fixtureInput(heldOut[0],tools);
+const r=m.finalFlow.revised;
+r.details.finalBeforeRefutationFix??=r.details.final;
+r.details.final=await verifier.verify({...input,userRequest:'Report whether any changes were made.',highDraft:r.answer});
+m.finalFlow.postFixAudit='Retained actual High revision output was checked again after adding the explicit no-mutation refutation rule. No additional model call or recursive revision occurred. Original timing and prior verifier result are preserved.';
+await writeFile(path,JSON.stringify(m,null,2));console.log(r.details.final.status);

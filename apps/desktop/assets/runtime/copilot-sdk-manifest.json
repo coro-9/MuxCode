@@ -1,0 +1,350 @@
+{
+  "version": 1,
+  "delivery": "bundled",
+  "sdkVersion": "1.0.13",
+  "runtimeVersion": "1.0.83",
+  "architecture": "x64",
+  "entrypoint": "prebuilds/win32-x64/copilot-runtime.exe",
+  "package": "@github/copilot-sdk-win32-x64",
+  "url": "https://registry.npmjs.org/@github/copilot-sdk-win32-x64/-/copilot-sdk-win32-x64-1.0.13.tgz",
+  "integrity": "sha512-lvS7kMbuuxydBQxPDHCkuUwbC858Rvcz3Q3vv0mxnLKuWJ75lAcqERefqA2p4beaPdez+ifZOA5heUT0rx3GnA==",
+  "sha256": "4b7a2712d28cb56b4ea6b339c50e24974aa9cd0cd65592d1a3bfa44b3fee3e35",
+  "size": 43802556,
+  "files": [
+    {
+      "path": "animations/app-install-nudge.json.gz",
+      "size": 9900,
+      "sha256": "8a4165e6e95f127fe3123e647580c31def2d52b7824f2c4e48b505339132543e"
+    },
+    {
+      "path": "animations/banner.json.gz",
+      "size": 4887,
+      "sha256": "cc6dcef840f5f63c9683e84bd55478e6fd2a22130bf1be6f53dece870e996446"
+    },
+    {
+      "path": "builtin-skills/customize-cloud-agent/SKILL.md",
+      "size": 18679,
+      "sha256": "6acee791cd48a31eb881431c0f1394d3c79d33d62f0d58b2d9b699e4a275ea93"
+    },
+    {
+      "path": "builtin-skills/discover-resources/SKILL.md",
+      "size": 2700,
+      "sha256": "f20ff1ccc42073a2927112891c04788bc99ff797c7773c5f0397c2e265e3b323"
+    },
+    {
+      "path": "builtin-skills/github-pr-media/SKILL.md",
+      "size": 4938,
+      "sha256": "eba36e66d053b3db19e8f51cfb7d28186ef2baf90159f51bf2333747b150070b"
+    },
+    {
+      "path": "builtin/customize-cloud-agent/SKILL.md",
+      "size": 18679,
+      "sha256": "6acee791cd48a31eb881431c0f1394d3c79d33d62f0d58b2d9b699e4a275ea93"
+    },
+    {
+      "path": "builtin/discover-resources/SKILL.md",
+      "size": 2700,
+      "sha256": "f20ff1ccc42073a2927112891c04788bc99ff797c7773c5f0397c2e265e3b323"
+    },
+    {
+      "path": "builtin/github-pr-media/SKILL.md",
+      "size": 4938,
+      "sha256": "eba36e66d053b3db19e8f51cfb7d28186ef2baf90159f51bf2333747b150070b"
+    },
+    {
+      "path": "copilot-sdk/canvas.d.ts",
+      "size": 5858,
+      "sha256": "2f5c82d47a8a1abd27466f9dc093106a59d83f685d4f6c29367e2ce25f44b700"
+    },
+    {
+      "path": "copilot-sdk/client.d.ts",
+      "size": 18113,
+      "sha256": "409149a846042e2bc51aaecd3d6a8494e64acec92ad7c5aba397181a06d0f28d"
+    },
+    {
+      "path": "copilot-sdk/copilotRequestHandler.d.ts",
+      "size": 3443,
+      "sha256": "730762ae75ad87be8cbef0080a2f5150919f0a9c53e52b6aaaa3f366f2c17d79"
+    },
+    {
+      "path": "copilot-sdk/docs/agent-author.md",
+      "size": 10352,
+      "sha256": "6280a2b6684a83ca7d17871be6666f5d979f5d3076ddbb9680edc83394abb810"
+    },
+    {
+      "path": "copilot-sdk/docs/examples.md",
+      "size": 21076,
+      "sha256": "7bc5fea049219a6d2ddd444dfcfee9b629ca99b22f4bad916086f6e7180ac3df"
+    },
+    {
+      "path": "copilot-sdk/docs/extensions.md",
+      "size": 4406,
+      "sha256": "c6b21c9e7f551fcd2cc3a541627a031fd073abc68c3450855687c871b97f9898"
+    },
+    {
+      "path": "copilot-sdk/docs/factories.md",
+      "size": 20077,
+      "sha256": "f326c8041f2b670f986334165f7ed2bffc607719f6f843aa3c758c76be6467ae"
+    },
+    {
+      "path": "copilot-sdk/docs/factory-patterns.md",
+      "size": 8201,
+      "sha256": "c37bae44a6cbabc4b70a5d0ccde3e04eb15a4c1111b2ed1a053efb1bbd254c33"
+    },
+    {
+      "path": "copilot-sdk/extension.d.ts",
+      "size": 3303,
+      "sha256": "a83bc2d74059e6d56331671a33e0d0b6fc12563384e0dd6d279a6ebe45582384"
+    },
+    {
+      "path": "copilot-sdk/extension.js",
+      "size": 456613,
+      "sha256": "7c6498e44e5e6d7718bdfb14ffa3b03b0eb07f51e2fc178c9a1771a6482b945d"
+    },
+    {
+      "path": "copilot-sdk/factory.d.ts",
+      "size": 13919,
+      "sha256": "f47003bb64004aeb7566a761c8606f7b4416086e03a3fa549797100a93a54d29"
+    },
+    {
+      "path": "copilot-sdk/ffiRuntimeHost.d.ts",
+      "size": 1506,
+      "sha256": "aa7b142d97ac539ac2b7aa1b054d3aa4c297e0617c78e8f4f204662e0f27fa47"
+    },
+    {
+      "path": "copilot-sdk/generated/rpc.d.ts",
+      "size": 850463,
+      "sha256": "bd8b179d4ccfd8b7be098f4596dcd6c9522a7ca02beab41ef142b92a544fe9a5"
+    },
+    {
+      "path": "copilot-sdk/generated/session-events.d.ts",
+      "size": 347212,
+      "sha256": "d2ecd4f8b833a9a81f6e4e0bf65e38c1d86987c18c8d3ff2d5ae7ea7fb5a3448"
+    },
+    {
+      "path": "copilot-sdk/index.d.ts",
+      "size": 4550,
+      "sha256": "162ace80087be6324e6397731e0e1d6a5692b7bab569a24738f9c6dd57b4fc38"
+    },
+    {
+      "path": "copilot-sdk/index.js",
+      "size": 461811,
+      "sha256": "552d3d9fe9d0427998928a55d4a7c4562a7d40f3d7de4303d978bfc0da95384e"
+    },
+    {
+      "path": "copilot-sdk/runtimeArtifacts.d.ts",
+      "size": 335,
+      "sha256": "433694565c44acc6769bc1d398225866accb5a5bcd51dccdbba21d685ada75ec"
+    },
+    {
+      "path": "copilot-sdk/sdkProtocolVersion.d.ts",
+      "size": 300,
+      "sha256": "344a1c9669d1617346e2bb71d24081797b69b6cfd37c17b04b2aebf8e7a87260"
+    },
+    {
+      "path": "copilot-sdk/session.d.ts",
+      "size": 12871,
+      "sha256": "ce309e213cf2df52b0720b73dccba73f7869351d5e7de62d7d9dd772faf8a51b"
+    },
+    {
+      "path": "copilot-sdk/sessionFsProvider.d.ts",
+      "size": 5545,
+      "sha256": "6aa732885a832f7117a5d85853eb05b26052bc446a278c17b9463b7bdb06094d"
+    },
+    {
+      "path": "copilot-sdk/telemetry.d.ts",
+      "size": 528,
+      "sha256": "0721ce90ecd3a15eeb86d7787ca62236b1b545b0e93139ed5ef4419b16544722"
+    },
+    {
+      "path": "copilot-sdk/toolSet.d.ts",
+      "size": 2725,
+      "sha256": "41e53ae25809c90fd1a78f493cb912c6a9194c6e0a02e3e32545971c41a1cb56"
+    },
+    {
+      "path": "copilot-sdk/types.d.ts",
+      "size": 115207,
+      "sha256": "2dcdba678fe8f98c5dfeafa421d7bbd710980528d0b668cd3f7a50b424095cdd"
+    },
+    {
+      "path": "definitions/code-review.agent.yaml",
+      "size": 4604,
+      "sha256": "1290258ee70b44faca1f0c74be26254f13e8401e825713ff3f5523b848b361f9"
+    },
+    {
+      "path": "definitions/explore.agent.yaml",
+      "size": 2687,
+      "sha256": "35e599117cd266cad7fb716741bf8b0c8dcc667b7b225caef305b841198757b3"
+    },
+    {
+      "path": "definitions/rem-agent.agent.yaml",
+      "size": 968,
+      "sha256": "895ac0f7d0ce5cd006501eed7f1abfd38405ba93c30d16be9c7205bed6f335bf"
+    },
+    {
+      "path": "definitions/research.agent.yaml",
+      "size": 5596,
+      "sha256": "82726101e23ed841a200f301546a6ae9f19739ca106686f2ca2c73a1afcffecc"
+    },
+    {
+      "path": "definitions/rubber-duck.agent.yaml",
+      "size": 4820,
+      "sha256": "eb624f30ef69f8cfd18e7f3f14bcca63e13d1a0d3e05af006372b8d537bbd15d"
+    },
+    {
+      "path": "definitions/security-review.agent.yaml",
+      "size": 14222,
+      "sha256": "7b6769eb585913a0ad59dadb3bf2e42cd9cfadb1540b341f23a28e5728be2d53"
+    },
+    {
+      "path": "definitions/sidekick/cloud-session-search.yaml",
+      "size": 1809,
+      "sha256": "0eaa7fe8f8cecb923c87c9598e22c4e338bfdc069cc9c78325eb6b589fa94bcd"
+    },
+    {
+      "path": "definitions/sidekick/github-context-memory.yaml",
+      "size": 4114,
+      "sha256": "22b699a6dd5b2d7964f8b2a913618ae478cf6910df2fc3ba336cf38b1be3b2ef"
+    },
+    {
+      "path": "definitions/sidekick/github-context.yaml",
+      "size": 2200,
+      "sha256": "9b7692e969e9ab36d7053fb2ef99ba9dd2ae78f6df75e645f54eb3cdb3fc6252"
+    },
+    {
+      "path": "definitions/sidekick/session-search.yaml",
+      "size": 1889,
+      "sha256": "8b6f48742fe847002e5ba6e00b05abc5339a5891387cd306790eb3b8c7dd8c11"
+    },
+    {
+      "path": "definitions/sidekick/subconscious-agent.yaml",
+      "size": 2616,
+      "sha256": "9fb4cb881677adc08c69818ecdde127276b1afe006817802c381a3ff5fb5887f"
+    },
+    {
+      "path": "definitions/sidekick/test-sidekick-context-changed.yaml",
+      "size": 1029,
+      "sha256": "117edd3750a403c6cabf7964f217ae8129b16f9d0a6d2503e09ebe79d64f9d50"
+    },
+    {
+      "path": "definitions/sidekick/test-sidekick-persistent.yaml",
+      "size": 861,
+      "sha256": "a5ab1c16dd5f9a030010a375f7f26bca56aa196b212ea52ac2c5736cd80f3989"
+    },
+    {
+      "path": "definitions/sidekick/test-sidekick-restart.yaml",
+      "size": 831,
+      "sha256": "21e44442b8380a758793d637a60fe94c226a6547d23c5bea3a14546f7f3e60ec"
+    },
+    {
+      "path": "definitions/sidekick/test-sidekick-trigger-once.yaml",
+      "size": 828,
+      "sha256": "14a7cedf6ead133828280744b293e90402a2d47568c98a67273c1d7c3acdd53e"
+    },
+    {
+      "path": "definitions/task.agent.yaml",
+      "size": 2074,
+      "sha256": "6625b8a1be22ce2fd7566fce684dd07aca4aed8ceb4fa76b350ff62dcb9093e1"
+    },
+    {
+      "path": "package.json",
+      "size": 348,
+      "sha256": "2232a82951f82dc320ea5780d6fc732c689ce765d9516cf9bcffd70c6df556c2"
+    },
+    {
+      "path": "plugins/computer-use/.mcp.json",
+      "size": 181,
+      "sha256": "e3772f35132b502794c4d78080bccefddbbb078814d2335d901e6c62a4cf4ec9"
+    },
+    {
+      "path": "plugins/computer-use/.plugin/plugin.json",
+      "size": 124,
+      "sha256": "8b1e04006facac3feb931fe6ce9774e7ef580ce23d47dd9186e796b9d9287c9d"
+    },
+    {
+      "path": "plugins/computer-use/.release-target",
+      "size": 10,
+      "sha256": "47865cb70f3801831acc971cb8fa442c22587d52136e7eb50e44d430d60e152f"
+    },
+    {
+      "path": "plugins/computer-use/computer-use-mcp.exe",
+      "size": 1746208,
+      "sha256": "fa238dea47e7f9a2d71abc22b60899be02e99d8602420b22df2734a884598103"
+    },
+    {
+      "path": "plugins/computer-use/CopilotComputerUse.exe",
+      "size": 2780448,
+      "sha256": "36a991bc694220e6a0ff302d3e47b32509cc82d0ca1b4d2f133e78df6b17314c"
+    },
+    {
+      "path": "prebuilds/win32-x64/copilot-runtime.exe",
+      "size": 579872,
+      "sha256": "615052c83c747d6825ab5e99ebf3faf8f0eefde20a985f99ced24c9023313ff4"
+    },
+    {
+      "path": "prebuilds/win32-x64/msal-node-runtime.node",
+      "size": 360736,
+      "sha256": "c30ad3ceb187590e1132cdf4ced8132f066ae3836d90389c67cd695fa0eda4b5"
+    },
+    {
+      "path": "prebuilds/win32-x64/msalruntime.dll",
+      "size": 3187312,
+      "sha256": "ff6aed03ad3d1ba0135425210955b9c3977c552310a7a0015f85296f0fd5139b"
+    },
+    {
+      "path": "prebuilds/win32-x64/OneAuthInterop.dll",
+      "size": 5553784,
+      "sha256": "f4091412ee921fcb583541aec5ca9c3a2e4f6d0b64bf48f3c6d16608038d227d"
+    },
+    {
+      "path": "prebuilds/win32-x64/OneAuthInterop.dll.stamp.json",
+      "size": 117,
+      "sha256": "ee489daabeeda0bbc23f0e02592068deb3d3a3c6eed3a22825891ca86aae3d72"
+    },
+    {
+      "path": "prebuilds/win32-x64/OneAuthInterop.LICENSE.txt",
+      "size": 13142,
+      "sha256": "0fe665c2ada5962fd01190ab5b2947b9a9d2c625a9f8225577441eb3256e14e3"
+    },
+    {
+      "path": "prebuilds/win32-x64/runtime.node",
+      "size": 83148064,
+      "sha256": "71de382ef5db2689c8f8e4b986d5c4b1dedb526cbb94d487c71c1f7ac8e42d36"
+    },
+    {
+      "path": "preloads/extension_bootstrap.mjs",
+      "size": 2824,
+      "sha256": "2e24513650ff736eb9e052ef084cb920b5aed9553d875f747bb53d3c8dcdb286"
+    },
+    {
+      "path": "preloads/extension_sdk_resolver.mjs",
+      "size": 1331,
+      "sha256": "e57d71730c8f937315a72b66187c56cc4fa78ecbd13590795136996e2851bf19"
+    },
+    {
+      "path": "ripgrep/bin/win32-x64/rg.exe",
+      "size": 5445920,
+      "sha256": "627ced66b4c5012e70a9fab893fa9f924722a9d68e96d833d02e13dc9a9ab342"
+    },
+    {
+      "path": "schemas/api.schema.json",
+      "size": 1639823,
+      "sha256": "0d4416b3e042bf0064d5349dc2a30e40f2755f0ece0d9ef046fbbcfebaf4de42"
+    },
+    {
+      "path": "schemas/session-events.schema.json",
+      "size": 783312,
+      "sha256": "bea5ebe5060d68b70ce366f46b866d8dd19c252ef1df6445905cd2377954458e"
+    },
+    {
+      "path": "sdk/index.js",
+      "size": 1165426,
+      "sha256": "07f0a8f307f25ac7baec1ee162232daec44d77ba5b72775648fa46d5d77e5d1a"
+    },
+    {
+      "path": "tgrep/bin/win32-x64/tgrep.exe",
+      "size": 6229624,
+      "sha256": "8727b8a40841c69965e341d1db5c9dbd5788eabfd96cf0c656d462cd87039d0e"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@muse-code-desktop/shared-contracts",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./safety": { "types": "./dist/safety.d.ts", "default": "./dist/safety.js" },
+    "./bundled-skills": { "types": "./dist/bundled-skills.d.ts", "default": "./dist/bundled-skills.js" },
+    "./plugin-connectors": { "types": "./dist/plugin-connectors.d.ts", "default": "./dist/plugin-connectors.js" }
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js"
+  }
+}

@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "runtime-supervisor.cjs",
+      "size": 2733,
+      "sha256": "0edeea69c352eeefbb891f98f0d3b3633a1284733ddbe69323dfd004541fa04f"
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "koffi",
+      "directory": "node_modules/koffi",
+      "version": "3.2.1",
+      "url": "https://registry.npmjs.org/koffi/-/koffi-3.2.1.tgz",
+      "integrity": "sha512-0qE3lZ8jllRqPN4Ob6Ajl7c2bJSJDhQWuKLGP5hIEpHLllJWv1ydHFMhHmHc5p/W9GticKVDbYzZd7TBoQ4CZg==",
+      "sha256": "9da0daf695cfdabcdcb36f3e4d1e26456522d6c4efb53f114f83474cd5d35373",
+      "size": 292005,
+      "format": "tar.gz",
+      "files": [
+        {
+          "path": "CHANGELOG.md",
+          "size": 32660,
+          "sha256": "843bdfdcf61c2be328ada4aaa4bc4522c4f43aacdb0fe8e0e27ca5e96f17904a"
+        },
+        {
+          "path": "cnoke.cjs",
+          "size": 30576,
+          "sha256": "b7023245315bfb3f89280a3cf4ee56a9ba8e75dc87b56bf7eec3c21d92d58c56"
+        },
+        {
+          "path": "doc/benchmarks.md",
+          "size": 4562,
+          "sha256": "8b61a0b915efb580335cb0bed8ec49609717f43848710cd68ea219752521f484"
+        },
+        {
+          "path": "doc/callbacks.md",
+          "size": 7909,
+          "sha256": "f1e3f14a1d84a5b6d6d7d6d3015a9859043f4d3773b932d361bc49f08a240284"
+        },
+        {
+          "path": "doc/composites.md",
+          "size": 16117,
+          "sha256": "83d107330187f08088a7e2b1aa98f06585dcf2f0719aae66a47af6fb95edc40d"
+        },
+        {
+          "path": "doc/contribute.md",
+          "size": 5744,
+          "sha256": "72cecf31345e1d4e46d564bc4aa5020c5a445968cc2a818b337bf3a1019a4cbe"
+        },
+        {
+          "path": "doc/index.md",
+          "size": 2869,
+          "sha256": "3da263b2eb27dd0122e8c6feba2eb4e5f2683a2306084109249037872e8adb6b"
+        },
+        {
+          "path": "doc/load.md",
+          "size": 7526,
+          "sha256": "7b9d19a90f00c1cc47537ac65742e577fad22ec2fd18d400d4485fe4e00022c4"
+        },
+        {
+          "path": "doc/migration.md",
+          "size": 8909,
+          "sha256": "3826d5c78a612cd11d0319d7c4e0afebde3c5c67a7848fcb5016fc9c4ccd3333"
+        },
+        {
+          "path": "doc/misc.md",
+          "size": 3790,
+          "sha256": "df10e522dd8c9512c949073d243cb9cff4dceaea69139c98c773ababb067f4c3"
+        },
+        {
+          "path": "doc/output.md",
+          "size": 9366,
+          "sha256": "78a692be2e23954ad024345806b2d4937a45113be6c48cfc2fdd53dc49c32580"
+        },
+        {
+          "path": "doc/pointers.md",
+          "size": 15051,
+          "sha256": "628890dec2cbe8304e006effaaead83e36d5e6b3695f3b7bf7e8add1d26f513c"
+        },
+        {
+          "path": "doc/primitives.md",
+          "size": 7561,
+          "sha256": "3b4cab3721ecd6cad4ccc0ba251f9edae24e3b03bb94ac22234b5c8718a7f346"
+        },
+        {
+          "path": "doc/start.md",
+          "size": 3008,
+          "sha256": "95c57729bd5b4477e39a8950fd4f1e6c8121cf5fba58907d16f2c8d5bdf92b8d"
+        },
+        {
+          "path": "doc/types.md",
+          "size": 2828,
+          "sha256": "d8a1acfcc5f416038f05b6f53a93445e80cba70755592d6ceaf5b9df9b3c5440"
+        },
+        {
+          "path": "doc/unions.md",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "doc/values.md",
+          "size": 6324,
+          "sha256": "f712dc80674c1711b76edc64b1a55c06e5003e17b542afe071bc20cdfed161ba"
+        },
+        {
+          "path": "index.cjs",
+          "size": 50,
+          "sha256": "a200e15ec168d00cb3155794808a98243051c61dd7f6989c23c57ee220c918b9"
+        },
+        {
+          "path": "index.d.ts",
+          "size": 12838,
+          "sha256": "b4f749b16500797d1f0e9ed0f04e08e1b162cfbaf48e3efbacee8f27182b4ad1"
+        },
+        {
+          "path": "index.js",
+          "size": 85,
+          "sha256": "34508972d2e18b79fd4a289943568a68bbaf18badd2e82a25c8deb1af27f6225"
+        },
+        {
+          "path": "indirect.cjs",
+          "size": 53,
+          "sha256": "f36c7fd3caa9c43da3db45e1ee272892087b4001b6f575fffb76dd80574829b1"
+        },
+        {
+          "path": "indirect.js",
+          "size": 91,
+          "sha256": "5c5045c5b5ec2083535efdfdbd95f5212545ce29a4b7f33a683504a35e5b6a02"
+        },
+        {
+          "path": "lib/native/base/base.cc",
+          "size": 320793,
+          "sha256": "8b68c65dc37eccacfb90dd201935d01b0eccf8460b3514b3009bd18437d4f81d"
+        },
+        {
+          "path": "lib/native/base/base.hh",
+          "size": 175756,
+          "sha256": "08b1350be29988726a91f989c68de818bfc128015e50b0bc39b64ca3081c007e"
+        },
+        {
+          "path": "lib/native/base/unicode.inc",
+          "size": 36653,
+          "sha256": "a337b5e53a6c72534fcf093c58d7fbf12f7b1075f068ea83a09c91e34373b5a4"
+        },
+        {
+          "path": "LICENSE.txt",
+          "size": 1117,
+          "sha256": "22bcbbbacd739b026a8dc484f62a31484ce4c4e31f3408b60b29b4e41d62b290"
+        },
+        {
+          "path": "package.json",
+          "size": 2208,
+          "sha256": "9ed5909da5972d5c0edf9d0f6f936393bc00d92cec8aa28df7e1c02240ef9b48"
+        },
+        {
+          "path": "README.md",
+          "size": 2783,
+          "sha256": "107b6238186d247e7063a06be27bb0c3c910618a3f559d5d6dd91e3bed416b28"
+        },
+        {
+          "path": "src/koffi/CMakeLists.txt",
+          "size": 9607,
+          "sha256": "270a032caefcc8e084d8e5c3303ec79de24127c7e28e9b4903a9024324ab16d0"
+        },
+        {
+          "path": "src/koffi/index.cjs",
+          "size": 11008,
+          "sha256": "3135201866d6611f4e47c7976140409c3d6a69a4c77f201f18543518764407f3"
+        },
+        {
+          "path": "src/koffi/index.js",
+          "size": 9572,
+          "sha256": "7cc6d02a3724003738c3348db17ff823c707acff481efdee5e7250350ea3c174"
+        },
+        {
+          "path": "src/koffi/indirect.cjs",
+          "size": 10942,
+          "sha256": "42a293ef83bbbcb1399a1d9782d3ad5762c83f3a592d4aaf5993f66cd6d15082"
+        },
+        {
+          "path": "src/koffi/indirect.js",
+          "size": 9516,
+          "sha256": "9ad745b77d0c9d7ebd504f8d4b6ce2e1a0b33976da199c81e7ea58d51f02c92d"
+        },
+        {
+          "path": "src/koffi/src/abi/arm32_asm.S",
+          "size": 4149,
+          "sha256": "8226b9db2dba1fdd1f3bbb0a38adf60f20a753560dc90fa9ec68d63d6b6c2aa2"
+        },
+        {
+          "path": "src/koffi/src/abi/arm32.cc",
+          "size": 11601,
+          "sha256": "c5695a0e169a6ce6c1af39ded8846f2031df6c27247ff241c5b0c4baed7c7c54"
+        },
+        {
+          "path": "src/koffi/src/abi/arm64_asm.asm",
+          "size": 4290,
+          "sha256": "11a7a8355a848dd50d4ddbd09ad51b5cc5822fded3664ecafc6fee6abf6c63d7"
+        },
+        {
+          "path": "src/koffi/src/abi/arm64_asm.S",
+          "size": 5252,
+          "sha256": "c9317394dbd8942a9167c91057529fda6d14282be7227ffbe64394a0c2af1b74"
+        },
+        {
+          "path": "src/koffi/src/abi/arm64.cc",
+          "size": 14053,
+          "sha256": "2c56ade56a9c65968cde9357da747d2c99d42de45594e2c846fa4df4abe48bb8"
+        },
+        {
+          "path": "src/koffi/src/abi/loong64_asm.S",
+          "size": 4648,
+          "sha256": "436bc1cd9796956ca135d154345ff3871360d5e86ca39570299fb0dbab5f0acf"
+        },
+        {
+          "path": "src/koffi/src/abi/loong64.cc",
+          "size": 273,
+          "sha256": "dc53190f98c24d8f909358f23a20ce861d58124a232e87e8e2aeb3566ae02088"
+        },
+        {
+          "path": "src/koffi/src/abi/riscv64_asm.S",
+          "size": 4373,
+          "sha256": "30d96912e2bbca5a12c904a9474ffbd60bb2265e51dda3b984cee2a6423efe6a"
+        },
+        {
+          "path": "src/koffi/src/abi/riscv64.cc",
+          "size": 11644,
+          "sha256": "1e022470d447e1350f1eac5120d034796aa263cd8ff76eb23544fd3eb606d110"
+        },
+        {
+          "path": "src/koffi/src/abi/x64sysv_asm.S",
+          "size": 5486,
+          "sha256": "4daa7ee2445cdd047d582af8c9079447c85b3d58db9806fb734eb6a2440ea411"
+        },
+        {
+          "path": "src/koffi/src/abi/x64sysv.cc",
+          "size": 13877,
+          "sha256": "38f5f1216511e989df8b3c9b4e864f18d9d2b2f8c24924c665c6e405a6e553f4"
+        },
+        {
+          "path": "src/koffi/src/abi/x64win_asm.asm",
+          "size": 4708,
+          "sha256": "2e3e8014820b352cb0eb775c03996edcd8438917b0ca43e975cda3d4f5bfc467"
+        },
+        {
+          "path": "src/koffi/src/abi/x64win_asm.S",
+          "size": 3883,
+          "sha256": "cf309cb28046d9656e683deed3a4e9f5e44266f129593dd154d0c88f822854d3"
+        },
+        {
+          "path": "src/koffi/src/abi/x64win.cc",
+          "size": 4945,
+          "sha256": "5c370740082995e9ace526b752e8d7e3492cece0a57d486dcff4d33ad8afe9b4"
+        },
+        {
+          "path": "src/koffi/src/abi/x86_asm.asm",
+          "size": 3875,
+          "sha256": "e24a7ae3e2a95bef4bf6e695653bb6a6931c782f6045d3acfe5a1e6e18c8b8c5"
+        },
+        {
+          "path": "src/koffi/src/abi/x86_asm.S",
+          "size": 4658,
+          "sha256": "d10bf04332429f032a59108c11c14087061c972231f39b7efccb35a16689f397"
+        },
+        {
+          "path": "src/koffi/src/abi/x86.cc",
+          "size": 9209,
+          "sha256": "40ae76f19e16ebd3b9e5caedfba7a01241159cdf5401a6baa2a30ed57c1890bc"
+        },
+        {
+          "path": "src/koffi/src/call.cc",
+          "size": 71037,
+          "sha256": "ce3b41b048284a499a71a538f88ba5514aea4a5bf26c1a87a1b25ea80de9b33c"
+        },
+        {
+          "path": "src/koffi/src/call.hh",
+          "size": 6037,
+          "sha256": "363f5fd8f69089251fc18592ec896c7b5afd099d49d79349443c5cc2adbe2748"
+        },
+        {
+          "path": "src/koffi/src/errno.inc",
+          "size": 8776,
+          "sha256": "f2fea4a329fbf7aa7e5a6c52daacc480d70d782344e37fd7e62019f6b914201a"
+        },
+        {
+          "path": "src/koffi/src/ffi.cc",
+          "size": 106263,
+          "sha256": "a0ed472a8975a1e1aef165d9d01334c52e2dde877c30614552d0d9a91e1cea12"
+        },
+        {
+          "path": "src/koffi/src/ffi.hh",
+          "size": 9398,
+          "sha256": "a157b30d96ce2af4f301735c2dbab0f673b05064a08186c210694b65542d030b"
+        },
+        {
+          "path": "src/koffi/src/interp.cc",
+          "size": 56501,
+          "sha256": "585fb89fcfb5002e37888d0baa2f6d725f3c6f3d38ee0a3f612f00c1507c9f92"
+        },
+        {
+          "path": "src/koffi/src/interp.hh",
+          "size": 3402,
+          "sha256": "c6ffe5b7e59f8cefa9b036398308ae1d1c0e2216c28414e991ccfa434d21d82d"
+        },
+        {
+          "path": "src/koffi/src/parser.cc",
+          "size": 6256,
+          "sha256": "a10d056248137353dbf407788907702a1b1238f5a09709216252ebb04207535d"
+        },
+        {
+          "path": "src/koffi/src/parser.hh",
+          "size": 1253,
+          "sha256": "cfd9e374884cdc0f60716de41bbe110d361bc10d0a8539942e37d34c86b525ae"
+        },
+        {
+          "path": "src/koffi/src/primitives.inc",
+          "size": 857,
+          "sha256": "34f524982a6e921a63c6766619b337b6d15f0a5cdefbf252481dda4b4369afda"
+        },
+        {
+          "path": "src/koffi/src/static.cjs",
+          "size": 3251,
+          "sha256": "ca1e8bb6a3262025530cfb99e6ba27e3581c4aabfaeabfdd502baccb3755bc70"
+        },
+        {
+          "path": "src/koffi/src/static.js",
+          "size": 3334,
+          "sha256": "bc048698847efedfc65544a87617c31a81eb2a5fd1de5363d2be161e78792f11"
+        },
+        {
+          "path": "src/koffi/src/trampolines.cjs",
+          "size": 2033,
+          "sha256": "82895e2a78b911b297e7497d9d6033ab87a0afe64f4904615dacfa318d83adfa"
+        },
+        {
+          "path": "src/koffi/src/type.cc",
+          "size": 22108,
+          "sha256": "3045f0875642287be3c17022e390e9357f84c93f413cefdc197117c51ce6beac"
+        },
+        {
+          "path": "src/koffi/src/type.hh",
+          "size": 2070,
+          "sha256": "3874032e5ea22422146199e4359d8a25e6f553604dd569cc92004a58758c464e"
+        },
+        {
+          "path": "src/koffi/src/util.cc",
+          "size": 34958,
+          "sha256": "9b8fc771ed3648f743a80645a152c958884207bfe08f433aacadc484aab2d25f"
+        },
+        {
+          "path": "src/koffi/src/util.hh",
+          "size": 13621,
+          "sha256": "8161249f0ac57a619cffb665f3c528caa4ad3e88f3644ed958eccbc55312eacc"
+        },
+        {
+          "path": "src/koffi/src/uv.cc",
+          "size": 6388,
+          "sha256": "1da9e82cef92232daa4090415c66fba6c3584ee901550cc83978e363dcdd5c7c"
+        },
+        {
+          "path": "src/koffi/src/uv.def",
+          "size": 134,
+          "sha256": "4a40dc700dc66214fc1c464db8c4b78b82845e3b7b4e6103418ac519346ca4d2"
+        },
+        {
+          "path": "src/koffi/src/uv.hh",
+          "size": 2536,
+          "sha256": "6ad3aeceec4070cbf5fe1f9e54a75b58dc57c2686174c654b341ff9215d70aca"
+        },
+        {
+          "path": "src/koffi/src/win32.cc",
+          "size": 5776,
+          "sha256": "3bfa4a499afd5b1933882d09004f6168bb3ccf25ac0e42ce321d12dae67d8d6f"
+        },
+        {
+          "path": "src/koffi/src/win32.hh",
+          "size": 3932,
+          "sha256": "46b0b57a2771e1f2647d49711ca249029dc93e92a17007302a78dd58fe3bd4f2"
+        },
+        {
+          "path": "vendor/node-addon-api/LICENSE.md",
+          "size": 1150,
+          "sha256": "89024017b88a9f2b763f79b941a4f2db3b4428edfcacdc0b23866b2da633ad0c"
+        },
+        {
+          "path": "vendor/node-addon-api/napi-inl.deprecated.h",
+          "size": 6323,
+          "sha256": "b66ed1e565e735bbfabcc2f72d466ab7c5414d3ef8851d1af440b81be7f2375c"
+        },
+        {
+          "path": "vendor/node-addon-api/napi-inl.h",
+          "size": 243618,
+          "sha256": "965fe706f18a2acd7fde0c7dfd1e450cf2d855d2cec03d9d75021c1226f10a72"
+        },
+        {
+          "path": "vendor/node-addon-api/napi.h",
+          "size": 125640,
+          "sha256": "f213cbbe041af5f4b8021bd88dd000dc99d7dd7f2e06aac58a2ab8b407ff4a8a"
+        },
+        {
+          "path": "vendor/node-addon-api/README.md",
+          "size": 4994,
+          "sha256": "9c9fcf38e120933aac37fe2cbdcb85abb59ecb1a674abe944c9b627dff8539a6"
+        },
+        {
+          "path": "vendor/node-api-headers/def/js_native_api.def",
+          "size": 2734,
+          "sha256": "77653a554fbb27f6c5666f4ba05f87d26f0de72bc3d0439961ac030030c2be66"
+        },
+        {
+          "path": "vendor/node-api-headers/def/node_api.def",
+          "size": 3550,
+          "sha256": "e0d5e3da0520a42e26b563f6321291081bd15bdd20821d46818e5f47900f77d6"
+        },
+        {
+          "path": "vendor/node-api-headers/include/js_native_api_types.h",
+          "size": 6744,
+          "sha256": "21eebde05d2ee59d315ac27d4aa82434ca88508a0b2cf5819802a00ca523831d"
+        },
+        {
+          "path": "vendor/node-api-headers/include/js_native_api.h",
+          "size": 31081,
+          "sha256": "0953395662ea63697cd7a77a9320d94aa2829f9c9569abf3a74272b7a2923ce8"
+        },
+        {
+          "path": "vendor/node-api-headers/include/node_api_types.h",
+          "size": 1930,
+          "sha256": "a25356630d3058f0a0c8937d9f297e9471e037fda58c2696d8a505c2bd99cb00"
+        },
+        {
+          "path": "vendor/node-api-headers/include/node_api.h",
+          "size": 10370,
+          "sha256": "2d4560831e525b47b060ec8a0864ab73993df9e20215ce9f0fe7b24cd31af32a"
+        },
+        {
+          "path": "vendor/node-api-headers/LICENSE",
+          "size": 1064,
+          "sha256": "a553508f516031c91f3af1148d44970cb81bbae6c4f091be6835d39cc252238c"
+        },
+        {
+          "path": "vendor/node-api-headers/README.md",
+          "size": 2741,
+          "sha256": "63a4e81d19f02b164d51c4721ff3e88c81d410640de7e1d3520a2c406f0a7d83"
+        }
+      ]
+    },
+    {
+      "name": "@koromix/koffi-win32-x64",
+      "directory": "node_modules/@koromix/koffi-win32-x64",
+      "version": "3.2.1",
+      "url": "https://registry.npmjs.org/@koromix/koffi-win32-x64/-/koffi-win32-x64-3.2.1.tgz",
+      "integrity": "sha512-ZmZNiBO6bkOSh3QNzgfvb1cMY0yMobn6ZQrSMqbAce21qyYL8niIbyipz9N/PIRDciGhsV0wUxnZsxIO+yWsHQ==",
+      "sha256": "53254aaefc38c53013793d915f557883412d297112898cac29f0cf81089cdd27",
+      "size": 395927,
+      "format": "tar.gz",
+      "files": [
+        {
+          "path": "index.js",
+          "size": 52,
+          "sha256": "f9991ec70a0f775487ffadc2461d69edd1555e3d9bf80de0bbdd2eec7d245c49"
+        },
+        {
+          "path": "package.json",
+          "size": 644,
+          "sha256": "3c6d427795e7c1e18220dfa56d9dfdf392c62b074e7a061f84a55fe44857670f"
+        },
+        {
+          "path": "README.md",
+          "size": 271,
+          "sha256": "4fc87635ba2ce995d9f91401e96c68dd0600ca3db25dae419a9abc4e8e11fcd0"
+        },
+        {
+          "path": "win32_x64/koffi.lib",
+          "size": 1688,
+          "sha256": "581078774d824496b8250bf436f47ef80e1694700c83955d9e9475fcfaebd980"
+        },
+        {
+          "path": "win32_x64/koffi.node",
+          "size": 1036800,
+          "sha256": "8623dc57f3093a457f71fcbe31fad77741f5b648d8015f7c1dac959595f0972b"
+        }
+      ]
+    }
+  ]
+}

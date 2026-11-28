@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible problem using a synthetic example.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: MuxCode and Windows versions
+      placeholder: MuxCode 1.0.2, Windows x64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a disposable project. Remove account names, credentials, personal prompts and file paths.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results
+    validations:
+      required: true

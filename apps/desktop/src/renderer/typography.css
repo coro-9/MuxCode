@@ -1,0 +1,23 @@
+@font-face{font-family:"MuxChat-modern";src:url("./fonts/inter/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-modern";src:url("./fonts/notosansarabic/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="modern"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-modern",sans-serif;}
+@font-face{font-family:"MuxChat-geometric";src:url("./fonts/manrope/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-geometric";src:url("./fonts/notokufiarabic/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="geometric"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-geometric",sans-serif;}
+@font-face{font-family:"MuxChat-friendly";src:url("./fonts/lato/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-friendly";src:url("./fonts/tajawal/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="friendly"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-friendly",sans-serif;}
+@font-face{font-family:"MuxChat-classic";src:url("./fonts/ibmplexsans/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-classic";src:url("./fonts/cairo/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="classic"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-classic",sans-serif;}
+@font-face{font-family:"MuxChat-reading";src:url("./fonts/sourceserif4/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-reading";src:url("./fonts/notonaskharabic/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="reading"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-reading",sans-serif;}
+@font-face{font-family:"MuxChat-editorial";src:url("./fonts/librebaskerville/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-editorial";src:url("./fonts/amiri/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="editorial"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-editorial",sans-serif;}
+@font-face{font-family:"MuxChat-terminal";src:url("./fonts/robotomono/regular.ttf") format("truetype");font-display:block;unicode-range:U+0000-05FF,U+2000-206F,U+20A0-20CF;}
+@font-face{font-family:"MuxChat-terminal";src:url("./fonts/ibmplexsansarabic/regular.ttf") format("truetype");font-display:block;unicode-range:U+0600-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+[data-chat-style="terminal"] :is(.rich-response,.chat-plain,.pm-msg-body,.task-report){font-family:"MuxChat-terminal",sans-serif;}
+.typography-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}.typography-option{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-inline-size:0;min-block-size:84px;padding:10px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);cursor:pointer}.typography-option[aria-pressed="true"]{outline:2px solid var(--focus);outline-offset:1px}.typography-option:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.typography-specimen{font-size:24px;line-height:1.6;max-inline-size:100%;overflow-wrap:anywhere}.typography-option small{font-family:var(--font-ui);font-size:11px;line-height:1.4;overflow-wrap:anywhere}.typography-check{position:absolute;inset-block-start:4px;inset-inline-end:6px;font-family:var(--font-ui)}.typography-gallery{min-inline-size:0;border:0;padding:0}
+[data-chat-style] :is(.rich-code,pre code,.bidi-code,.terminal-output,.terminal-command){font-family:var(--font-mono),monospace;}

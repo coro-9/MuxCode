@@ -1,0 +1,626 @@
+/* Muse Code — central design tokens (V2 §10 Quiet Workspace; supersedes V3
+ * §05 values). Single source of truth for color, type, spacing, radius,
+ * control geometry, overlay layers, and shell layout. Screens and
+ * primitives consume these aliases; no inline one-off colors. Light is the
+ * :root default; [data-theme="dark"] overrides. The renderer resolves the
+ * System choice to light/dark (no theme reload involved). Logical
+ * properties are used by consumers so RTL mirrors automatically.
+ * --accent is the link/focus/glyph accent; --accent-strong is the darker
+ * companion used wherever white text sits on blue (measured ≥4.5). */
+
+:root {
+  color-scheme: light;
+
+  /* ── Palette: light (neutral near-white; measured pairs in tokens.test.ts) ── */
+  --canvas: #ffffff;
+  --sidebar: #f5f6f8;
+  --surface: #ffffff;
+  --input: #ffffff;
+  --elevated: #ffffff;
+  --subtle: #eef1f6;
+  --hover: #eceef2;
+  --hover-soft: #f2f4f7;
+  --selected: #e6eaf0;
+  --border: #dde2e9;
+  --scroll-thumb: #c3cad4;
+  --scroll-thumb-hover: #98a3b3;
+  --text: #20242b;
+  --text-secondary: #515b69;
+  --text-muted: #687386;
+  --accent: #377bf2;
+  --accent-strong: #2e6be6;
+  --accent-hover: #2e6be6;
+  --on-accent: #ffffff;
+  --accent-soft: #e8f0fe;
+  --danger: #b42318;
+  --warning: #865600;
+  --success: #176b45;
+  --code-surface: #f6f8fc;
+  --user-message: #e9f0fb;
+
+  /* ── Semantic aliases (status is never color-alone; shapes/labels pair) ── */
+  --focus: var(--accent);
+  --link: var(--accent);
+  --active-project: var(--accent);
+  --unavailable: var(--text-muted);
+  --warning-subtle: #fdf3e0;
+  --danger-subtle: #fdecea;
+  --success-subtle: #e6f5ec;
+
+  /* ── Spacing scale (4 6 8 12 16 20 24 32 40) ── */
+  --space-1: 4px;
+  --space-xs: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ── Radius: 6 chips, 7 rows, 12 menus, 16 dialogs, 18 composer ── */
+  --radius-chip: 6px;
+  --radius-row: 7px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --radius-composer: 18px;
+
+  /* ── Control geometry (§09: 16px glyphs, 28-32px hit regions) ── */
+  --btn-primary-h: 34px;
+  --btn-icon-size: 30px;
+  --icon-size: 16px;
+  --icon-size-sm: 14px;
+  --icon-stroke: 1.75;
+  --project-row-h: 30px;
+  --conv-row-h: 30px;
+  --min-target: 28px;
+  --touch-row-h: 44px;
+
+  /* ── Overlay layers (§18: content 0, sticky 10, composer 20, popovers 100,
+   * modal backdrop 200, modal content 210, tooltips above all) ── */
+  --z-sticky: 10;
+  --z-composer: 20;
+  --z-popover: 100;
+  --z-backdrop: 200;
+  --z-modal: 210;
+  --z-tooltip: 300;
+
+  /* ── Motion (short; hover settles at 120ms) ── */
+  --motion-fast: 100ms;
+  --motion-hover: 120ms;
+  --motion-base: 140ms;
+  --motion-slow: 180ms;
+
+  /* ── Typography ── */
+  --font-stack: system-ui, 'Segoe UI Variable', 'Segoe UI', Tahoma, sans-serif;
+  --font-stack-ar: system-ui, 'Segoe UI Variable', 'Segoe UI', Tahoma,
+    'Traditional Arabic', 'Simplified Arabic', 'Amiri', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Cascadia Mono', Consolas,
+    monospace;
+  --font-ui: 13px;
+  --leading-ui: 20px;
+  --font-desc: 12px;
+  --leading-desc: 18px;
+  --font-prose: 15px;
+  --leading-prose: 24px;
+  --font-title: 20px;
+  --leading-title: 28px;
+  --font-section: 13px;
+  --leading-section: 20px;
+  --font-code: 13px;
+  --leading-code: 20px;
+
+  /* ── Shell geometry (CSS px at 100% zoom; §09) ── */
+  --topband-h: 38px;
+  --sidebar-w: 232px;
+  --sidebar-min: 208px;
+  --sidebar-max: 280px;
+  --rail-w: 48px;
+  --conv-header-h: 52px;
+  --thread-max: 824px;
+  --thread-max-wide: 1080px;
+  --composer-max: 840px;
+  --composer-inset-x: 16px;
+  --composer-inset-bottom: 16px;
+  --search-dialog-w: 600px;
+  --skills-picker-w: 340px;
+  --settings-nav-w: 216px;
+  --settings-content-max: 760px;
+  --settings-content-pad: 32px;
+  --activity-w: 320px;
+  --profile-menu-w: 272px;
+  --overlay-margin: 12px;
+
+  /* ── UX3 compact geometry (§06: account menu, profile editor, pickers, meter) ── */
+  --account-menu-w: 240px;
+  --profile-dialog-w: 520px;
+  --project-picker-w: 296px;
+  --meter-track-h: 6px;
+
+  /* ── Elevation (flat; no decorative blur) ── */
+  --shadow-menu: 0 4px 16px rgb(23 35 56 / 0.14);
+  --shadow-dialog: 0 12px 40px rgb(23 35 56 / 0.22);
+
+  /* ── Scrims (modal dimming; alpha-only, hue follows theme) ── */
+  --scrim-dialog: rgb(16 21 29 / 0.45);
+  --scrim-drawer: rgb(16 21 29 / 0.35);
+
+  /* ── Project identity cues (UX3 5A): 16 families + legacy V2 tokens.
+   * Small glyph dots, never panel floods. Selected state always pairs
+   * shape/background, never color alone. Yellow/lime keep a visible
+   * boundary via the swatch ring (see styles.css); text stays neutral. */
+  --project-slate: #475569;
+  --project-blue: #1d4ed8;
+  --project-indigo: #4f46e5;
+  --project-violet: #7c3aed;
+  --project-purple: #9333ea;
+  --project-plum: #a21caf;
+  --project-pink: #db2777;
+  --project-ruby: #9f1239;
+  --project-red: #dc2626;
+  --project-orange: #c2410c;
+  --project-amber: #b45309;
+  --project-yellow: #a16207;
+  --project-lime: #4d7c0f;
+  --project-green: #15803d;
+  --project-teal: #0f766e;
+  --project-cyan: #0e7490;
+  --project-rose: #be123c;
+  --project-neutral: #64748b;
+
+  /* ── Profile accent family (UX4.1): profile-owned, solid-swatch tones
+   * readable on both themes. Used ONLY for Local Profile surfaces
+   * (avatar frame ring, accent picker, preview highlights) — never for
+   * application-wide theme or project identity. */
+  --accent-graphite: #64748b;
+  --accent-silver: #9aa7b8;
+  --accent-blue: #3b82f6;
+  --accent-azure: #0284c7;
+  --accent-cyan: #0891b2;
+  --accent-teal: #0d9488;
+  --accent-emerald: #059669;
+  --accent-lime: #65a30d;
+  --accent-amber: #d97706;
+  --accent-orange: #ea580c;
+  --accent-red: #dc2626;
+  --accent-rose: #e11d48;
+  --accent-pink: #db2777;
+  --accent-violet: #7c3aed;
+  --accent-purple: #9333ea;
+  --accent-indigo: #4f46e5;
+
+  /* ── Provider-mark plate (beta.13.0): MuxCode chrome behind monochrome
+   * marks — a subtle elevated chip, never part of the vendor logo. */
+  --mark-plate: #ffffff;
+  --mark-plate-border: #dde2e9;
+
+  /* ── MuxBot Studio scene tokens. Three tiers: DECORATIVE (stars/orbs —
+   * subtle, never dominant), STRUCTURAL (grid, links, office boundary/floor
+   * — clearly readable, below content), INTERACTIVE (empty seats — must
+   * never disappear: visible stroke at rest, accent hover/focus). Values
+   * derive only from neutral tokens + the theme --accent, so every profile
+   * accent hue stays safe by construction. */
+  --mb-scene-grid: color-mix(in srgb, var(--text-muted) 26%, transparent);
+  --mb-scene-star: var(--text-muted);
+  --mb-scene-orb-opacity: 0.34;
+  --mb-scene-orb2-opacity: 0.24;
+  --mb-scene-veil-opacity: 0.75;
+  --mb-scene-orbit: color-mix(in srgb, var(--text-muted) 52%, var(--border));
+  --mb-office-boundary: color-mix(in srgb, var(--text-muted) 58%, var(--border));
+  --mb-office-surface: var(--surface);
+  --mb-office-floor: color-mix(in srgb, var(--subtle) 68%, var(--canvas));
+  --mb-office-head: color-mix(in srgb, var(--subtle) 80%, var(--canvas));
+  --mb-furn-fill: var(--surface);
+  --mb-furn-stroke: color-mix(in srgb, var(--text-muted) 48%, var(--border));
+  --mb-seat-fill: var(--surface);
+  --mb-seat-stroke: color-mix(in srgb, var(--text-muted) 62%, var(--border));
+  --mb-seat-icon: var(--text-muted);
+  --mb-seat-rest: 0.9;
+  --mb-seat-plus-idle: 0.45;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #111318;
+  --sidebar: #171a20;
+  --surface: #1c2027;
+  --input: #1d2129;
+  --elevated: #222c3c;
+  --subtle: #20262f;
+  --hover: #242a34;
+  --hover-soft: #1d222b;
+  --selected: #2b3340;
+  --border: #313948;
+  --scroll-thumb: #3d4654;
+  --scroll-thumb-hover: #5d6879;
+  --text: #e8ecf2;
+  --text-secondary: #b6bfcd;
+  --text-muted: #8f9baf;
+  --accent: #6b9bff;
+  --accent-strong: #6b9bff;
+  --accent-hover: #8db4ff;
+  --on-accent: #071b36;
+  --accent-soft: #22304a;
+  --danger: #ffb4ac;
+  --warning: #f6cb78;
+  --success: #7dd9ad;
+  --code-surface: #141b26;
+  --user-message: #1f2c40;
+
+  --warning-subtle: #2b230f;
+  --danger-subtle: #331512;
+  --success-subtle: #0f2a1e;
+
+  --shadow-menu: 0 4px 20px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 12px 48px rgb(0 0 0 / 0.6);
+
+  --scrim-dialog: rgb(0 0 0 / 0.6);
+  --scrim-drawer: rgb(0 0 0 / 0.5);
+
+  --project-slate: #cbd5e1;
+  --project-blue: #93c5fd;
+  --project-indigo: #a5b4fc;
+  --project-violet: #c4b5fd;
+  --project-purple: #d8b4fe;
+  --project-plum: #f0abfc;
+  --project-pink: #f9a8d4;
+  --project-ruby: #fecdd3;
+  --project-red: #fca5a5;
+  --project-orange: #fdba74;
+  --project-amber: #fcd34d;
+  --project-yellow: #fde047;
+  --project-lime: #bef264;
+  --project-green: #86efac;
+  --project-teal: #5eead4;
+  --project-cyan: #67e8f9;
+  --project-rose: #fda4af;
+  --project-neutral: #94a3b8;
+
+  /* ── Profile accent family (UX4.1, dark): luminous variants of the
+   * same hues so rings and swatches stay visible on dark surfaces. */
+  --accent-graphite: #94a3b8;
+  --accent-silver: #cbd5e1;
+  --accent-blue: #60a5fa;
+  --accent-azure: #38bdf8;
+  --accent-cyan: #22d3ee;
+  --accent-teal: #2dd4bf;
+  --accent-emerald: #34d399;
+  --accent-lime: #a3e635;
+  --accent-amber: #fbbf24;
+  --accent-orange: #fb923c;
+  --accent-red: #f87171;
+  --accent-rose: #fb7185;
+  --accent-pink: #f472b6;
+  --accent-violet: #a78bfa;
+  --accent-purple: #c084fc;
+  --accent-indigo: #818cf8;
+
+  --mark-plate: #222c3c;
+  --mark-plate-border: #313948;
+
+  /* Dark scene map — the accepted look, kept verbatim. */
+  --mb-scene-grid: color-mix(in srgb, var(--border) 55%, transparent);
+  --mb-scene-star: var(--text);
+  --mb-scene-orb-opacity: 0.5;
+  --mb-scene-orb2-opacity: 0.3;
+  --mb-scene-veil-opacity: 1;
+  --mb-scene-orbit: var(--border);
+  --mb-office-boundary: color-mix(in srgb, var(--text-muted) 34%, var(--border));
+  --mb-office-surface: var(--surface);
+  --mb-office-floor: color-mix(in srgb, var(--surface) 62%, var(--canvas));
+  --mb-office-head: color-mix(in srgb, var(--surface) 55%, var(--canvas));
+  --mb-furn-fill: var(--elevated);
+  --mb-furn-stroke: var(--border);
+  --mb-seat-fill: var(--surface);
+  --mb-seat-stroke: var(--border);
+  --mb-seat-icon: var(--text-muted);
+  --mb-seat-rest: 0.5;
+  --mb-seat-plus-idle: 0.35;
+}
+
+/* ── High Contrast Dark (beta.13.0): explicit token mapping — near-zero
+ * surfaces, maximum-contrast text, strong borders, luminous accents.
+ * Modeled on established IDE high-contrast themes (VS Code HC Dark). ── */
+:root[data-theme="hc-dark"] {
+  color-scheme: dark;
+
+  --canvas: #000000;
+  --sidebar: #000000;
+  --surface: #000000;
+  --input: #0c0c0c;
+  --elevated: #1b1b1b;
+  --subtle: #111111;
+  --hover: #2d2d2d;
+  --hover-soft: #161616;
+  --selected: #0f4a85;
+  --border: #6f6f6f;
+  --scroll-thumb: #797979;
+  --scroll-thumb-hover: #a6a6a6;
+  --text: #ffffff;
+  --text-secondary: #f0f0f0;
+  --text-muted: #d4d4d4;
+  --accent: #3794ff;
+  --accent-strong: #3794ff;
+  --accent-hover: #63a4ff;
+  --on-accent: #000000;
+  --accent-soft: #0f2c52;
+  --danger: #f48771;
+  --warning: #ffd868;
+  --success: #89d185;
+  --code-surface: #0a0a0a;
+  --user-message: #0f2c52;
+
+  --warning-subtle: #332800;
+  --danger-subtle: #3d0a05;
+  --success-subtle: #0a2a16;
+
+  --shadow-menu: 0 4px 20px rgb(0 0 0 / 0.7);
+  --shadow-dialog: 0 12px 48px rgb(0 0 0 / 0.8);
+
+  --scrim-dialog: rgb(0 0 0 / 0.75);
+  --scrim-drawer: rgb(0 0 0 / 0.6);
+
+  --project-slate: #e2e8f0;
+  --project-blue: #bfdbfe;
+  --project-indigo: #c7d2fe;
+  --project-violet: #ddd6fe;
+  --project-purple: #e9d5ff;
+  --project-plum: #f5d0fe;
+  --project-pink: #fbcfe8;
+  --project-ruby: #fecdd3;
+  --project-red: #fecaca;
+  --project-orange: #fed7aa;
+  --project-amber: #fde68a;
+  --project-yellow: #fef08a;
+  --project-lime: #d9f99d;
+  --project-green: #bbf7d0;
+  --project-teal: #99f6e4;
+  --project-cyan: #a5f3fc;
+  --project-rose: #fecdd3;
+  --project-neutral: #cbd5e1;
+
+  --accent-graphite: #cbd5e1;
+  --accent-silver: #e2e8f0;
+  --accent-blue: #60a5fa;
+  --accent-azure: #38bdf8;
+  --accent-cyan: #22d3ee;
+  --accent-teal: #2dd4bf;
+  --accent-emerald: #34d399;
+  --accent-lime: #a3e635;
+  --accent-amber: #fbbf24;
+  --accent-orange: #fb923c;
+  --accent-red: #f87171;
+  --accent-rose: #fb7185;
+  --accent-pink: #f472b6;
+  --accent-violet: #a78bfa;
+  --accent-purple: #c084fc;
+  --accent-indigo: #818cf8;
+
+  --mark-plate: #000000;
+  --mark-plate-border: #6f6f6f;
+
+  /* HC dark: borders carry their own strength — scene follows suit. */
+  --mb-scene-grid: color-mix(in srgb, var(--border) 45%, transparent);
+  --mb-scene-star: var(--text);
+  --mb-scene-orb-opacity: 0.4;
+  --mb-scene-orb2-opacity: 0.26;
+  --mb-scene-veil-opacity: 0.8;
+  --mb-scene-orbit: var(--border);
+  --mb-office-boundary: var(--border);
+  --mb-office-surface: var(--surface);
+  --mb-office-floor: var(--subtle);
+  --mb-office-head: var(--subtle);
+  --mb-furn-fill: var(--elevated);
+  --mb-furn-stroke: var(--border);
+  --mb-seat-fill: var(--surface);
+  --mb-seat-stroke: var(--border);
+  --mb-seat-icon: var(--text-muted);
+  --mb-seat-rest: 0.8;
+  --mb-seat-plus-idle: 0.5;
+}
+
+/* ── High Contrast Light (beta.13.0): white surfaces, black text, strong
+ * saturated accents and dark borders (VS Code HC Light model). ── */
+:root[data-theme="hc-light"] {
+  color-scheme: light;
+
+  --canvas: #ffffff;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --input: #ffffff;
+  --elevated: #f3f3f3;
+  --subtle: #ececec;
+  --hover: #e0e0e0;
+  --hover-soft: #f0f0f0;
+  --selected: #cfe4fc;
+  --border: #292929;
+  --scroll-thumb: #545454;
+  --scroll-thumb-hover: #292929;
+  --text: #000000;
+  --text-secondary: #1a1a1a;
+  --text-muted: #292929;
+  --accent: #0f4a85;
+  --accent-strong: #0f4a85;
+  --accent-hover: #12559c;
+  --on-accent: #ffffff;
+  --accent-soft: #cfe4fc;
+  --danger: #b5200d;
+  --warning: #795e00;
+  --success: #055d20;
+  --code-surface: #f5f5f5;
+  --user-message: #cfe4fc;
+
+  --warning-subtle: #fff2b8;
+  --danger-subtle: #ffd9d4;
+  --success-subtle: #d6f0dd;
+
+  --shadow-menu: 0 4px 16px rgb(0 0 0 / 0.3);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.4);
+
+  --scrim-dialog: rgb(16 21 29 / 0.55);
+  --scrim-drawer: rgb(16 21 29 / 0.45);
+
+  --project-slate: #1e293b;
+  --project-blue: #1e40af;
+  --project-indigo: #3730a3;
+  --project-violet: #5b21b6;
+  --project-purple: #6b21a8;
+  --project-plum: #86198f;
+  --project-pink: #be185d;
+  --project-ruby: #881337;
+  --project-red: #b91c1c;
+  --project-orange: #9a3412;
+  --project-amber: #92400e;
+  --project-yellow: #713f12;
+  --project-lime: #3f6212;
+  --project-green: #14532d;
+  --project-teal: #134e4a;
+  --project-cyan: #155e75;
+  --project-rose: #9f1239;
+  --project-neutral: #334155;
+
+  --accent-graphite: #475569;
+  --accent-silver: #64748b;
+  --accent-blue: #1d4ed8;
+  --accent-azure: #0369a1;
+  --accent-cyan: #0e7490;
+  --accent-teal: #0f766e;
+  --accent-emerald: #047857;
+  --accent-lime: #4d7c0f;
+  --accent-amber: #b45309;
+  --accent-orange: #c2410c;
+  --accent-red: #b91c1c;
+  --accent-rose: #be123c;
+  --accent-pink: #be185d;
+  --accent-violet: #6d28d9;
+  --accent-purple: #7e22ce;
+  --accent-indigo: #4338ca;
+
+  --mark-plate: #ffffff;
+  --mark-plate-border: #292929;
+
+  /* HC light: near-black borders are already maximal — seats read at 1. */
+  --mb-scene-grid: color-mix(in srgb, var(--border) 35%, transparent);
+  --mb-scene-star: var(--text-muted);
+  --mb-scene-orb-opacity: 0.3;
+  --mb-scene-orb2-opacity: 0.22;
+  --mb-scene-veil-opacity: 0.7;
+  --mb-scene-orbit: var(--border);
+  --mb-office-boundary: var(--border);
+  --mb-office-surface: var(--surface);
+  --mb-office-floor: var(--subtle);
+  --mb-office-head: var(--subtle);
+  --mb-furn-fill: var(--surface);
+  --mb-furn-stroke: var(--border);
+  --mb-seat-fill: var(--surface);
+  --mb-seat-stroke: var(--border);
+  --mb-seat-icon: var(--text-muted);
+  --mb-seat-rest: 1;
+  --mb-seat-plus-idle: 0.55;
+}
+
+/* Text-size preference scales type tokens; density adjusts control rhythm.
+ * No transform-based zoom: the layout reflows from these values. */
+:root[data-text-size="s"] {
+  --font-ui: 12px;
+  --leading-ui: 18px;
+  --font-prose: 13px;
+  --leading-prose: 20px;
+}
+:root[data-text-size="l"] {
+  --font-ui: 14px;
+  --leading-ui: 22px;
+  --font-prose: 16px;
+  --leading-prose: 26px;
+}
+:root[data-density="compact"] {
+  --space-2: 4px;
+  --btn-primary-h: 32px;
+  --conv-row-h: 28px;
+  --project-row-h: 28px;
+  --sidebar-w: 208px;
+}
+/* Spacious preset (beta.13.0): more breathing room — rows, controls, and
+ * message rhythm loosen; nothing shrinks or becomes decorative. */
+:root[data-density="spacious"] {
+  --space-2: 12px;
+  --btn-primary-h: 38px;
+  --conv-row-h: 34px;
+  --project-row-h: 34px;
+  --conv-header-h: 56px;
+}
+/* Chat content width (beta.13.0): comfortable keeps the V2 reading column;
+ * wide uses the documented wide bound; full fills the available content. */
+:root[data-chat-width="wide"] {
+  --thread-max: 1080px;
+  --composer-max: 1100px;
+}
+:root[data-chat-width="full"] {
+  --thread-max: 100%;
+  --composer-max: 100%;
+}
+/* High-contrast scrollbars (beta.13.0): off by default; when on, thumbs
+ * take the theme's stronger text-adjacent tones on every theme — easier to
+ * see, never giant. */
+:root[data-scrollbars="contrast"] {
+  --scroll-thumb: var(--text-muted);
+  --scroll-thumb-hover: var(--text-secondary);
+}
+
+/* Arabic locale widens ascender/descender room via fallback stack. */
+:root[lang="ar"] {
+  --font-stack: var(--font-stack-ar);
+  --leading-ui: 22px;
+  --leading-prose: 28px;
+}
+
+/* Forced colors (VIS-11): system colors only, no hex literals. Selected and
+ * focused states stay distinguishable by outline/text even when subtle
+ * fills disappear; forced-color adaptation is never disabled. */
+@media (forced-colors: active) {
+  .btn-primary {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+  .menu-item[data-active="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .icon-btn[aria-expanded="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .conv-list li.active .conv-row {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .exit-focus-btn {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+  }
+  .choice-cell.selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .meter-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Reduced motion: plain state text survives; decorative motion stops. */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .icon-btn,
+  .menu-item,
+  .gal-chip {
+    transition: none;
+  }
+}

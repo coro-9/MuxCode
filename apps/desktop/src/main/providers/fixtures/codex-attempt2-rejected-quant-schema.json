@@ -1,0 +1,68 @@
+{
+  "source": "Exact rejected Attempt 2 Quant schema and bounded native error; no generated model output.",
+  "jobId": "mbcd5510c575f7422bbc09d079",
+  "invocationId": "mbe69e73d47f0244e19cd41251",
+  "nativeThreadId": "01a10a87-08a8-7131-913c-c7ce5ad75e57",
+  "error": "Invalid schema for response_format 'codex_output_schema': In context=('properties', 'intent', 'anyOf', '0'), 'required' is required to be supplied and to be an array including every key in properties. Missing 'price'.",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "analysis": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 16000
+      },
+      "intent": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "symbol": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{5,20}$"
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "LIMIT",
+                  "MARKET"
+                ]
+              },
+              "quantity": {
+                "type": "string",
+                "pattern": "^\\d{1,24}(?:\\.\\d{1,18})?$"
+              },
+              "price": {
+                "type": "string",
+                "pattern": "^\\d{1,24}(?:\\.\\d{1,18})?$"
+              }
+            },
+            "required": [
+              "symbol",
+              "side",
+              "type",
+              "quantity"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "analysis",
+      "intent"
+    ],
+    "additionalProperties": false
+  }
+}

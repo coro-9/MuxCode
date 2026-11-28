@@ -1,0 +1,128 @@
+/* Selective Devin V2.1 presentation, adapted to Astra-owned components.
+ * No demo palette, controller, validator, chart adapter, or scene transform.
+ * Geometry uses available content width, including the real app sidebar. */
+.mxw1 { min-width: 0; max-width: 100%; text-align: start; --mxw1-field-border: var(--text-muted); }
+.mxw1 :is(button:not(.btn-primary), select, input:not([type=checkbox]), textarea) { border-color: var(--mxw1-field-border); }
+.mxw1 :is(button, select, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mxw1 :is(h2,h3,p,summary,strong,dd) { overflow-wrap: anywhere; }
+.mxw1 :is(select,textarea,input) { max-width: 100%; min-width: 0; }
+.mxw1 :is(th,td) { text-align: start; vertical-align: top; }
+.mxw1 .mxw1-number { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.mxw1 .mxw1-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; text-align: start; }
+.mxw1 .mxw1-head > strong { flex: 1 1 180px; }
+.mxw1 .mxw1-card { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; background: var(--surface); min-width: 0; }
+
+/* Market first at every width; the mission remains the existing host form. */
+.mxw1.trading-root { container: mxw1-trading / inline-size; }
+.mxw1 .mxw1-trading-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; margin-block: 16px; }
+.mxw1 .mxw1-trading-grid > .market-chart { margin: 0; }
+.mxw1 .trading-mission { margin: 0; padding: 16px; min-width: 0; border-radius: var(--radius-card); }
+.mxw1 .trading-mission .trading-form { grid-template-columns: minmax(0,1fr); gap: 10px; }
+.mxw1 .trading-mission :is(p, .trading-actions) { margin-block: 10px 0; }
+.mxw1 .trading-mission textarea { min-height: 120px; line-height: 1.5; }
+.mxw1 .trading-actions { flex-wrap: wrap; }
+.mxw1 .market-chart-header { display: flex; flex-direction: column; gap: 12px; }
+.mxw1 .market-chart-controls { padding-block-start: 12px; border-block-start: 1px solid var(--border); font-size: 12px; }
+.mxw1 .market-chart-controls :is(button,select) { min-height: 32px; }
+.mxw1 .market-chart-quote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-block: 8px 0; }
+.mxw1 .market-chart-quote strong { font-size: 26px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.mxw1 .market-chart-canvas { height: 320px; min-height: 260px; }
+.mxw1 .market-chart-meta { margin-block: 8px; }
+.mxw1 .trading-progress { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.mxw1 .trading-current { border-radius: var(--radius-card); }
+@container mxw1-trading (min-width: 820px) {
+  .mxw1 .mxw1-trading-grid { grid-template-columns: minmax(0,1fr) 288px; }
+}
+
+/* All canonical outputs remain in the report column. Context is independently scoped. */
+.mxw1.mb-results { container: mxw1-results / inline-size; }
+.mxw1 .mb-results-filters { gap: 12px; margin-block: 12px 20px; }
+.mxw1 .mb-results-filters label { flex-wrap: wrap; }
+.mxw1 .mb-results-filters select { max-width: 100%; min-width: 0; }
+.mxw1 .mxw1-result-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 16px; }
+.mxw1 .mxw1-result-content, .mxw1 .mxw1-result-context { min-width: 0; }
+.mxw1 .mxw1-result-context { display: flex; flex-direction: column; gap: 16px; }
+.mxw1 .mxw1-result-context h3 { margin-block: 0 12px; }
+.mxw1 .mxw1-context-list { display: grid; grid-template-columns: 70px minmax(0,1fr); gap: 8px; margin: 0; font-size: 12px; }
+.mxw1 .mxw1-context-list dt { color: var(--text-muted); }
+.mxw1 .mxw1-context-list dd { margin: 0; }
+.mxw1 .mb-out-group { margin-block: 0 20px; padding: 0; border: 0; }
+.mxw1 .mb-result-final { margin-block: 0 16px; padding: 16px; border-radius: var(--radius-card); }
+.mxw1 .mb-result-final h3 { margin-block: 0 12px; }
+.mxw1 .mb-out { border-radius: var(--radius-row); }
+.mxw1 .mb-out > summary { line-height: 1.6; }
+.mxw1 .mb-inv-text { max-height: 320px; overflow: auto; }
+@container mxw1-results (min-width: 800px) {
+  .mxw1 .mxw1-result-grid { grid-template-columns: minmax(0,1fr) 260px; }
+}
+
+/* Prose remains unboxed; the supplied table, chart and checklist are optional cards. */
+.mxw1.genui-view { border: 0; border-radius: 0; padding: 0; }
+.mxw1.genui-view > .msg-code-head { background: transparent; padding-inline: 0; border: 0; }
+.mxw1 .genui-blocks { display: flex; flex-direction: column; gap: 16px; }
+.mxw1 .genui-blocks > p { margin: 0; }
+.mxw1.genui-view .rich-table-scroll { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.mxw1.genui-view :is(th,td) { padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mxw1.genui-view th { background: var(--subtle); }
+.mxw1 .msg-code-head { flex-wrap: wrap; min-width: 0; }
+.mxw1 .msg-code-head strong { white-space: normal; min-width: 0; text-align: start; }
+.mxw1 .msg-code-head label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mxw1.genui-view .msg-code-head { padding: 12px; }
+.mxw1 .genui-checklist { margin: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-card); min-inline-size: 0; }
+.mxw1 .genui-checklist label { display: flex; gap: 10px; align-items: flex-start; padding-block: 10px; border-block-end: 1px solid var(--border); }
+.mxw1 .genui-checklist label:last-child { border: 0; }
+.mxw1 .genui-checklist input { flex: none; margin-block-start: 4px; }
+.mxw1 .genui-diagram { min-inline-size: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
+.mxw1 .genui-diagram h3 { margin: 0; padding: 10px 12px; border-block-end: 1px solid var(--border); font-size: 0.95rem; }
+.mxw1 .genui-diagram-scroll { max-block-size: 420px; overflow: auto; padding: 12px; }
+.mxw1 .genui-diagram svg { display: block; min-inline-size: 720px; }
+.mxw1 .genui-diagram details { padding: 8px 12px; border-block-start: 1px solid var(--border); }
+.mxw1 .genui-semantic { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--border); border-inline-start: 4px solid var(--text-muted); border-radius: var(--radius-card); background: var(--surface); }
+.mxw1 .genui-semantic-icon { display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; font-weight: 700; color: var(--text-secondary); background: var(--subtle); }
+.mxw1 .genui-semantic p { margin: 4px 0; }
+.mxw1 .genui-semantic small, .mxw1 .genui-choice small { display: block; color: var(--text-muted); }
+.mxw1 .genui-semantic-success { border-inline-start-color: var(--success); }
+.mxw1 .genui-semantic-success .genui-semantic-icon { color: var(--success); }
+.mxw1 .genui-semantic-failure { border-inline-start-color: var(--danger); }
+.mxw1 .genui-semantic-failure .genui-semantic-icon { color: var(--danger); }
+.mxw1 .genui-semantic-warning { border-inline-start-color: var(--warning); }
+.mxw1 .genui-semantic-warning .genui-semantic-icon { color: var(--warning); }
+.mxw1 .genui-choice { display: grid; gap: 10px; min-inline-size: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.mxw1 .genui-choice > label { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.mxw1 .genui-choice > label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mxw1 .genui-choice > label input { flex: none; margin-block-start: 4px; }
+.mxw1 .genui-choice-preview { padding: 8px 10px; border-radius: 8px; background: var(--subtle); }
+.mxw1 .genui-choice-preview ul { margin-block: 4px 0; padding-inline-start: 22px; }
+.mxw1 .genui-choice button:focus-visible, .mxw1 .genui-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mxw1 .genui-choice *, .mxw1 .genui-diagram * { scroll-behavior: auto; } }
+.mxw1.rich-chart { padding: 16px; border-radius: var(--radius-card); }
+.mxw1 .rich-table-scroll { max-width: 100%; overflow: auto; }
+.mxw1.pm-studio-report-card { text-align: start; margin: 8px auto; padding: 16px; max-width: 78ch; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.mxw1.pm-studio-report-card > p { text-align: start; }
+.mxw1 .pm-studio-report-source { max-height: 360px; overflow: auto; }
+.mxw1 .pm-msg-meta { flex-wrap: wrap; }
+
+/* Existing receipts and canonical usage; no mock counters, totals or quota bar. */
+.mxw1 .mb-test-summary { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-card); }
+.mxw1 .mb-test-summary > span:first-child { flex-basis: 100%; }
+.mxw1 .mb-test-run { margin-block: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-row); }
+.mxw1 .mb-test-run > summary { display: flex; gap: 8px; flex-wrap: wrap; }
+.mxw1 .mb-test-run pre { direction: ltr; unicode-bidi: isolate; text-align: left; }
+.mxw1.mb-usage .mb-usage-total { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 16px; border-block: 1px solid var(--border); padding-block: 16px; }
+.mxw1 .mb-usage-total > :first-child { grid-column: 1 / -1; }
+.mxw1 .mb-usage-total .mb-usage-metric strong { font-size: 22px; line-height: 1.4; }
+.mxw1 .mxw1-usage-breakdown { max-width: 100%; overflow: auto; }
+.mxw1 .mb-usage-table { min-width: 650px; }
+.mxw1.trading-connections .trading-venue-grid { display: flex; flex-direction: column; gap: 8px; }
+.mxw1.trading-connections .trading-venue-placeholder > summary { min-height: 56px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.mxw1.trading-connections .trading-venue-status { margin-inline-start: auto; }
+
+/* Existing drawer only. Role labels retain the approved scene's one transform. */
+.mb-drawer.mxw1 { width: min(360px,calc(100% - 24px)); }
+.mb-drawer.mxw1 textarea { min-height: 120px; line-height: 1.5; resize: vertical; }
+.mb-drawer.mxw1 .mb-form { min-width: 0; }
+.mb-drawer.mxw1 .mb-form .mb-row { flex-wrap: wrap; }
+.muxbot-shell .mb-control-role { min-height: 24px; padding: 2px 8px; border-radius: var(--radius-chip); line-height: 20px; }
+@media (forced-colors: active) {
+  .mxw1 :is(button,select,input,textarea) { border-color: ButtonText; }
+}

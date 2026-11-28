@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "generator": "scripts/icon/build-installer-loading.mjs",
+  "asset": "scripts/windows/assets/muxcode-loading.gif",
+  "sha256": "a12b67cd73467184d3ccfc473a5c476ac79e90251d7fa4d46a8e15d4c7922b47",
+  "bytes": 266798,
+  "width": 400,
+  "height": 300,
+  "frames": 48,
+  "frameDelayCs": 5,
+  "loopCount": 0,
+  "cycleMs": 2400,
+  "design": "Approved MuxCode tile on a dark neutral card; bundled Inter wordmark; subtle cyan indeterminate bar; no percentage or external artwork.",
+  "logo": {
+    "path": "apps/desktop/assets/icon.png",
+    "sha256": "34ff2a46e87feec0a898952b4419b2ce2f35622845251e7153b6faa42c9f0327",
+    "upstreamSource": "brand/official/MuxCode_Official_Logo_v1_SOURCE.png",
+    "upstreamSourceSha256": "17057ce0b79de38856c5c01c7cba16b91ba2033a42fd73d137187ed3122f5944",
+    "rights": "Existing project-owned MuxCode mark; apps/desktop/assets/legal/muxcode/TRADEMARKS.md. No new third-party artwork."
+  },
+  "font": {
+    "path": "apps/desktop/assets/fonts/inter/regular.ttf",
+    "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+    "copyright": "Copyright 2020 The Inter Project Authors",
+    "license": "SIL Open Font License 1.1",
+    "licensePath": "apps/desktop/assets/fonts/inter/OFL.txt"
+  },
+  "renderer": {
+    "package": "@napi-rs/canvas",
+    "version": "0.1.100",
+    "scope": "Build-time rasterizer only; not copied into installer by this change."
+  },
+  "encoder": "Project-authored GIF89a encoder; fixed global palette, opaque first frame, bounded delta frames, disposal1 and 50ms delay.",
+  "installerExecuted": false,
+  "packageBuilt": false
+}

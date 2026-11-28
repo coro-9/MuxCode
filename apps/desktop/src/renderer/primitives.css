@@ -1,0 +1,325 @@
+/* Muse Code — reusable primitives (V3 §05/§07). Only token aliases; no raw
+ * colors. Sizes honor the geometry table; every control keeps a visible
+ * keyboard focus and a >=24px target. RTL mirrors via logical properties. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease;
+  gap: var(--space-2);
+  min-height: var(--btn-primary-h);
+  min-width: var(--min-target);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-row);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--font-ui) / var(--leading-ui) var(--font-stack);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--hover); }
+.btn:active:not(:disabled) { background: var(--selected); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn-primary {
+  background: var(--accent-strong);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-danger {
+  background: var(--danger-subtle);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+/* Danger on tinted subtle surfaces keeps text contrast in both themes. */
+:root[data-theme="dark"] .btn-danger { color: var(--danger); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-small { min-height: var(--min-target); padding-inline: var(--space-2); }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--motion-hover) ease, color var(--motion-hover) ease;
+  width: var(--btn-icon-size);
+  height: var(--btn-icon-size);
+  min-width: var(--min-target);
+  min-height: var(--min-target);
+  border-radius: var(--radius-row);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+.icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.icon-btn:disabled { opacity: 0.55; cursor: default; }
+.icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.icon-btn[aria-expanded="true"] { background: var(--selected); color: var(--text); }
+
+.icon { display: inline-flex; flex: none; }
+.icon svg { display: block; }
+[dir="rtl"] .icon-flip svg { transform: scaleX(-1); }
+
+.menu-pop {
+  position: fixed;
+  z-index: var(--z-popover);
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - var(--space-6)));
+  max-height: calc(100vh - var(--space-6));
+  overflow-y: auto;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-menu);
+  padding: var(--space-1);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  transition: background-color var(--motion-hover) ease;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--conv-row-h);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--text);
+  font: var(--font-ui) / var(--leading-ui) var(--font-stack);
+  text-align: start;
+  cursor: pointer;
+}
+.menu-item:hover, .menu-item[data-active="true"] { background: var(--hover); }
+.menu-item[data-active="true"] { background: var(--selected); }
+.menu-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.menu-item-danger { color: var(--danger); }
+.menu-sep { height: 1px; background: var(--border); margin: var(--space-1) var(--space-2); }
+.menu-label {
+  padding-inline: var(--space-2);
+  padding-block: var(--space-1);
+  color: var(--text-muted);
+  font: var(--font-desc) / var(--leading-desc) var(--font-stack);
+}
+
+/* Portaled surfaces use the viewport, outside the shell's title band.
+   Windows draws caption controls above DOM stacking contexts. Keep their
+   band free, including when file:// does not expose WCO CSS geometry. */
+:root:has(.titleband-windows) {
+  --overlay-safe-top: max(var(--topband-h), var(--window-caption-inset, 0px), env(titlebar-area-height, 0px));
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  inset-block-start: var(--overlay-safe-top, 0px);
+  z-index: var(--z-backdrop);
+  background: var(--scrim-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+.dialog {
+  width: min(480px, 100%);
+  max-height: calc(100vh - var(--overlay-safe-top, 0px) - var(--space-8) * 2);
+  overflow-y: auto;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-dialog);
+  padding: var(--space-6);
+}
+/* Profile editor: preferred 520px, viewport-bounded, body scrolls only. */
+.dialog-wide {
+  width: min(var(--profile-dialog-w), calc(100vw - var(--space-6)));
+  max-height: calc(100vh - var(--overlay-safe-top, 0px) - var(--space-8));
+}
+.dialog h2 {
+  margin: 0 0 var(--space-2);
+  font: 600 var(--font-ui) / var(--leading-ui) var(--font-stack);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+/* Confirmation dialogs keep their heading and actions outside the scrollport. */
+.dialog-contained {
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100dvh - var(--overlay-safe-top, 0px) - var(--space-8) * 2));
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dialog-contained > h2, .dialog-footer { flex: 0 0 auto; }
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+.dialog-body > p:first-child { margin-block-start: 0; }
+.dialog-contained .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: var(--space-1);
+}
+.dialog-contained .dialog-actions { flex-wrap: wrap; }
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  inset-block-start: var(--overlay-safe-top, 0px);
+  z-index: var(--z-backdrop);
+  background: var(--scrim-drawer);
+}
+.drawer {
+  position: fixed;
+  inset-block: var(--overlay-safe-top, 0px) 0;
+  inset-inline-end: 0;
+  z-index: var(--z-modal);
+  width: min(var(--activity-w), calc(100vw - var(--space-8) * 2));
+  background: var(--surface);
+  border-inline-start: 1px solid var(--border);
+  box-shadow: var(--shadow-dialog);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.drawer-start { inset-inline-end: auto; inset-inline-start: 0; border-inline-start: 0; border-inline-end: 1px solid var(--border); }
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--conv-header-h);
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--border);
+}
+.drawer-head h2 {
+  margin: 0;
+  font: 600 var(--font-ui) / var(--leading-ui) var(--font-stack);
+}
+.drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-4); }
+
+.search-field { position: relative; display: flex; align-items: center; }
+.search-field > .icon {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  min-height: var(--btn-primary-h);
+  padding-inline: var(--space-8) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+  background: var(--input);
+  color: var(--text);
+  font: var(--font-ui) / var(--leading-ui) var(--font-stack);
+}
+.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.search-clear { position: absolute; inset-inline-end: var(--space-1); }
+
+/* Compact account menu (1A): preferred 240px, tight padding, radius 12. */
+.menu-pop-compact {
+  width: min(var(--account-menu-w), calc(100vw - var(--space-6)));
+  padding: var(--space-xs) var(--space-2);
+  border-radius: var(--radius-card);
+}
+.menu-item-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-hint {
+  flex: none;
+  color: var(--text-muted);
+  font: var(--font-desc) / var(--leading-desc) var(--font-mono);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+/* Meter: two thin labeled bars (2A). 4px track, 4px label gap, 10px pair gap. */
+.meter { padding-block: var(--space-1); }
+.meter + .meter { margin-block-start: 10px; }
+.meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: 4px;
+}
+.meter-label { color: var(--text-secondary); font: var(--font-ui) / var(--leading-ui) var(--font-stack); }
+.meter-trailing { color: var(--text); font: var(--font-ui) / var(--leading-ui) var(--font-stack); font-weight: 600; }
+.meter[data-state="unknown"] .meter-trailing { color: var(--text-muted); font-weight: 400; }
+.meter-track {
+  height: var(--meter-track-h);
+  border-radius: var(--meter-track-h);
+  background: var(--subtle);
+  overflow: hidden;
+}
+.meter-fill { height: 100%; background: var(--accent); border-radius: inherit; }
+.meter-note { margin: var(--space-1) 0 0; color: var(--text-muted); font: var(--font-desc) / var(--leading-desc) var(--font-stack); }
+
+/* Tabs: compact tabbed-dialog header (3C). */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--border);
+  padding-inline: var(--space-1);
+}
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 var(--font-ui) / var(--leading-ui) var(--font-stack);
+  padding: var(--space-2) var(--space-3);
+  margin-block-end: -1px;
+  border-block-end: 2px solid transparent;
+  cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tab-active { color: var(--text); border-block-end-color: var(--accent); }
+
+/* Field: aligned General-settings row (12A). Stacks under ~560px. */
+.field-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+.field-text { flex: 1 1 auto; min-width: 0; }
+.field-text label { color: var(--text); font: 600 var(--font-ui) / var(--leading-ui) var(--font-stack); }
+.field-helper { margin: var(--space-1) 0 0; color: var(--text-secondary); font: var(--font-desc) / var(--leading-desc) var(--font-stack); }
+.field-control { flex: none; display: flex; align-items: center; justify-content: flex-end; }
+@media (max-width: 560px) {
+  .field-row { flex-direction: column; align-items: stretch; }
+  .field-control { justify-content: flex-start; }
+}
+
+/* Tooltip: above its owning surface; text-only, no interactive content. */
+.tooltip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-width: min(280px, calc(100vw - var(--space-6)));
+  padding: var(--space-1) var(--space-2);
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  font: var(--font-desc) / var(--leading-desc) var(--font-stack);
+  pointer-events: none;
+}

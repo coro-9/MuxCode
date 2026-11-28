@@ -1,0 +1,102 @@
+{
+  "name": "muse-code-desktop",
+  "version": "1.0.2",
+  "private": true,
+  "type": "module",
+  "description": "MuxCode — Independent desktop coding client",
+  "author": "Abdulaziz Alakhras",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretypecheck": "node ../../scripts/build-packages.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "echo 'electron E2E requires Windows (see scripts/windows/test.ps1)' && exit 0",
+    "package": "echo 'packaging requires Windows (see scripts/windows/package.ps1)' && exit 0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@muse-code-desktop/domain": "0.1.0",
+    "@muse-code-desktop/msp-client": "0.1.0",
+    "@muse-code-desktop/path-mapper": "0.1.0",
+    "@muse-code-desktop/persistence": "0.1.0",
+    "@muse-code-desktop/runtime-manager": "0.1.0",
+    "@muse-code-desktop/shared-contracts": "0.1.0",
+    "@muse-code/sdk": "1.4.9",
+    "@xmldom/xmldom": "0.9.12",
+    "beautiful-mermaid": "1.1.3",
+    "diff": "8.0.3",
+    "dompurify": "3.4.15",
+    "klinecharts": "10.0.1",
+    "pdfjs-dist": "4.10.38",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "react-zoom-pan-pinch": "^4.2.0",
+    "recharts": "3.10.1",
+    "remark-gfm": "4.0.1",
+    "shiki": "4.4.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "7.4.0",
+    "@electron-forge/maker-squirrel": "7.4.0",
+    "@electron-forge/maker-zip": "7.4.0",
+    "@github/copilot-sdk": "1.0.13",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "electron": "45.3.4",
+    "esbuild": "0.24.2",
+    "vite": "6.0.3"
+  },
+  "config": {
+    "forge": "./forge.config.js",
+    "muxcodeForge": {
+      "packagerConfig": {
+        "name": "MuxCode",
+        "icon": "./assets/icon",
+        "executableName": "muxcode",
+        "asar": true,
+        "win32metadata": {
+          "CompanyName": "Abdulaziz Alakhras",
+          "ProductName": "MuxCode",
+          "FileDescription": "MuxCode",
+          "LegalCopyright": "Copyright (c) 2026 Abdulaziz Alakhras"
+        }
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "muse_code_desktop_windows",
+            "exe": "muxcode.exe",
+            "setupIcon": "./assets/icon.ico",
+            "loadingGif": "../../scripts/windows/assets/muxcode-loading.gif",
+            "title": "MuxCode",
+            "authors": "Abdulaziz Alakhras",
+            "description": "MuxCode — Independent desktop coding client",
+            "copyright": "Copyright (c) 2026 Abdulaziz Alakhras",
+            "setupExe": "MuxCode-Desktop-Windows-Setup-x64.exe",
+            "noMsi": true
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "win32"
+          ]
+        }
+      ]
+    },
+    "supportContact": "https://github.com/coro-9/MuxCode/issues"
+  },
+  "productName": "MuxCode",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coro-9/MuxCode.git"
+  },
+  "homepage": "https://github.com/coro-9/MuxCode",
+  "bugs": {
+    "url": "https://github.com/coro-9/MuxCode/issues"
+  }
+}

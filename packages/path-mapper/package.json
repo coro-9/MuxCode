@@ -1,0 +1,16 @@
+{
+  "name": "@muse-code-desktop/path-mapper",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/mapper.js",
+  "types": "dist/mapper.d.ts",
+  "exports": {
+    ".": { "types": "./dist/mapper.d.ts", "default": "./dist/mapper.js" },
+    "./mapper": { "types": "./dist/mapper.d.ts", "default": "./dist/mapper.js" }
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js"
+  }
+}

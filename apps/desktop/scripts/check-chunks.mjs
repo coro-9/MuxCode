@@ -1,0 +1,11 @@
+import { readFileSync, readdirSync, existsSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+const appDir = join(process.cwd());
+const m = JSON.parse(readFileSync(join(appDir, 'dist', 'renderer-chunks.json'), 'utf8'));
+const missing = m.filter((f) => !existsSync(join(appDir, 'dist', f)));
+const onDisk = readdirSync(join(appDir, 'dist', 'renderer', 'chunks')).map((f) => 'renderer/chunks/' + f);
+const manifestNorm = m.map((f) => f.replace(/\\/g, '/'));
+const stale = onDisk.filter((f) => !manifestNorm.includes(f));
+console.log('manifest:' + m.length, 'missing:' + missing.length, 'stale:' + stale.length);
+if (stale.length) console.log(stale.join('\n'));
+if (process.argv.includes('--clean')) for (const f of stale) unlinkSync(join(appDir, 'dist', f));

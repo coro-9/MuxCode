@@ -1,0 +1,40 @@
+{
+  "sourcePackage": "MuxCode Boost Review / 2026-11-19",
+  "originalReceiptSha256": {
+    "current-trials.csv": "5b6a4a63f74074bca0c3c05c55278780ba16b8109dd52191d264ae4ec53316ef",
+    "current-results.json": "34d9570fa07fcb0620254a535b544430ef221ce6423d75c0503cb8cd8aab4fb2",
+    "matched-comparison.json": "4ff11fbe86b08076e82c9b376c13c5fcb6234df857495e151b8aacd5188d1c4d",
+    "history.json": "6c72b4a298b492bd4a21b3e822099c8c01bd36641078c13432332fef53605af0",
+    "replay-expanded.zip": "482a26b2252bfe5bdee6c159bd8ef091c2077f3b3e51c840974c3e8e95ec25aa",
+    "public-subset.json": "3b6a10025cce4a7f53fd09dc15c5373a568c741d2ad8ac88ee5b1531ec929633",
+    "public-subset-replay.zip": "c2ebdf47944925dcf5a661047b5e63f3bd478daac7a8c1d05786bced8f2eabf6",
+    "PROTOCOL.md": "614d4ac367c6b4e51cdabeb559516df2bc82f1b1efbea2ffde22cb129b904b38",
+    "REPLAY_VERIFICATION_EXPANDED.json": "160d1fb3e3fc39889edc3e8329a04f59d897d21f49063d04a81bb35888297627"
+  },
+  "publicTrialFields": "Task-relative read calls, model settings, outcome and usage counters are transcribed from receipts. Account records and provider connection details are omitted.",
+  "qualifiedArchive": {
+    "originalName": "replay-expanded.zip",
+    "sha256": "482a26b2252bfe5bdee6c159bd8ef091c2077f3b3e51c840974c3e8e95ec25aa",
+    "byteCount": 38001732,
+    "originalEntries": 70,
+    "omittedFile": {
+      "path": "runtime/node.exe",
+      "bytes": 93944648,
+      "sha256": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6"
+    },
+    "runtimeDistribution": "https://nodejs.org/dist/v24.22.3/win-x64/node.exe",
+    "originalReplayResult": {
+      "status": "PORTABLE_EXPANDED_ARCHIVE_EXTRACTION_AND_ALL_COMPLETED_ANSWER_REPLAY_PASS",
+      "archiveSha256": "482a26b2252bfe5bdee6c159bd8ef091c2077f3b3e51c840974c3e8e95ec25aa",
+      "completedAnswers": 12,
+      "totalCases": 1020.0,
+      "totalPassed": 1020.0,
+      "replayExitCode": 0,
+      "extractedAllFilesHashesExact": true
+    },
+    "includedOriginalEntries": 69,
+    "packagingGuide": "START-HERE.md",
+    "packagingGuideSha256": "1aae5f35305126a35f1c47f67a34d24b8a30adbac1ba9e71d9efe58df07c43bd"
+  },
+  "separateEarlierPublicSubsetOriginalMeasurementsSha256": "fb5dd35e81f52b9a8f4adfc23dee39462d44ddd590ce40a261e0b0e3be034b98"
+}

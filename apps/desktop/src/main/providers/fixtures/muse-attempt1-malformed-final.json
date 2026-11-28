@@ -1,0 +1,218 @@
+{
+  "source": "Follow-up PAPER Attempt 1: exact rejected native final item; not repaired or synthetic.",
+  "jobId": "mb801ff886b39d49fa92dcc2cb",
+  "invocationId": "mb5880028df2b14f0b89e98cdb",
+  "contract": {
+    "id": "trading.research",
+    "version": 1,
+    "kind": "json",
+    "jsonSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "generatedAt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "snapshotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "horizon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "sources": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 2000,
+                "format": "uri"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "publishedAt": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "retrievedAt": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "recent",
+                  "background"
+                ]
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "claim": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "url",
+              "title",
+              "publishedAt",
+              "retrievedAt",
+              "kind",
+              "primary",
+              "claim"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "catalysts": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fact": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "sourceUrls": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "required": [
+              "fact",
+              "sourceUrls"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "contradictoryEvidence": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "uncertainty": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "thesis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "invalidation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "entryLogic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "exitLogic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "riskNotes": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      },
+      "required": [
+        "generatedAt",
+        "symbol",
+        "snapshotId",
+        "horizon",
+        "sources",
+        "catalysts",
+        "contradictoryEvidence",
+        "uncertainty",
+        "thesis",
+        "invalidation",
+        "entryLogic",
+        "exitLogic",
+        "riskNotes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "native": {
+    "providerSessionId": "01a10a6f-5bf8-75c0-8517-df81059fe0c2",
+    "providerTurnId": "01a10a6f-6176-7000-8c50-ed9e11433a8a",
+    "mechanism": "muse-envelope",
+    "state": "invalid",
+    "text": null,
+    "rawText": "{\"muxResult\":{\"contractId\":\"trading.research\",\"scopeId\":\"mb5880028df2b14f0b89e98cdb\",\"version\":1},\"payload\":{\"catalysts\":[{\"fact\":\"BTC surged toward $87,000 on ~$2.4B U.S. spot ETF inflows and dovish Fed / soft jobs expectations in week to Oct 3\",\"sourceUrls\":[\"https://talkmarkets.com/article/weekly-recap-bitcoin-hits-87000-as-etf-inflows-and-rate-hopes-lift-crypto-market\"]Veh[{\"fact\":\"Binance BTCUSDT $85,000 ask wall thinned/cleared after partial fill per Glassnode, enabling faster move but leaving overhead resistance\",\"sourceUrls\":[\"https://www.hokanews.com/2026/10/bitcoin-breaks-above-85k-as-sellers.html\",\"https://www.theblock.co/news/markets/2026-10-02-bitcoin-nears-highest-level-january-85000-sell-wall-clears-us-jobs-data-disappoints-417570\"]}.jpeg[{\"fact\":\"Volatility coil below $85.4K with ATR $2,217 implies next directional resolution likely $2K+ in a single session\",\"sourceUrls\":[\"https://blockchain.news/news/20261004-price-prediction-btc-bulls-are-coiling-below-854k-the\"]}],\"contradictoryEvidence\":[\"Bullish breakout toward $87,000-$87,400 vs repeated failure/reversal at $86,700-$87,400 resistance described as gateway that has rejected twice\",\"Host snapshot shows spike high 87220 then sharp drop to 85528 with elevated volume (1981-3627 BTC/hour bars), consistent with distribution after failed breakout, contradicting continuation thesis\",\"Strong $2.4B weekly ETF inflows vs reports of negative fund flows/neutral stance ahead of Fed hike expectations and prior $746M two-day outflows on tightening\",\"Low implied volatility near 30-35% and CVI below 25% signaling calm/accumulation vs warnings that chip concentration and macro events imply imminent volatility surge\"],\"entryLogic\":\"No entry. WAIT: insufficient conviction for short-horizon PAPER LIMIT buy/sell under 10 USDT/order and 20 USDT/day caps after failed 87k test. A future long would require fresh quote under 60s, closed-candle acceptance above 87400 with volume, spread/slippage check, and human approval; a short is infeasible with zero BTC spot balance.\",\"exitLogic\":\"No position to exit. If a conditional PAPER long were ever approved, exit on loss of 82500 support, rejection wick above 87400 failing to close, or after 24-48h without follow-through, net of 10 bps per-transaction fee plus spread/slippage.\",\"generatedAt\":1791177600000,\"horizon\":\"24-48 hour short-horizon PAPER assessment anchored to host snapshot ecc39f55-b4c6-49b9-9c23-c52edef54021 (quote 2026-10-05T04:58:44.327Z, price 85528.02); candle close times measure history only\",\"invalidation\":\"Thesis invalidated only by fresh under-60s quote plus closed-candle acceptance above 87400 with expanding volume and holding above 86500, or conversely sustained breakdown below 82500 with volume that redefines short-horizon direction; otherwise WAIT stands.\",\"riskNotes\":[\"Host snapshot price 85528.02 is stale at decision time unless refreshed; require market data no older than 60 seconds before any quant sizing\",\"Short-horizon volatility high: ATR 2217 implies single-session swing can exceed 2K, dwarfing 10 USDT/order and 20 USDT/day caps after 10 bps fee per transaction plus spread/slippage\",\"Overhead supply 86700-87400 rejected twice; chasing mid-range 85528 risks buying below resistance with downside to 82500-83800 support\",\"Macro binary: Fed Oct 27-28 decision, hike odds near 50%, oil above 100, Treasury yields and ETF flow reversals can invert direction quickly\",\"Spot-only, no leverage/margin/futures; zero BTC balance means no opening SELL feasible; one open order max; human approval required before any order\",\"Unfinished last candle must be excluded from closed-candle indicators; quote acquisition time must not be inferred from candle close times\"],\"snapshotId\":\"ecc39f55-b4c6-49b9-9c23-c52edef54021\",\"sources\":[{\"claim\":\"Reports BTC coiling below $85.4K with ATR $2,217 defining the volatility envelope; any directional resolution likely covers $2K+ in a single session.\",\"kind\":\"recent\",\"primary\":false,\"publishedAt\":1791072000000,\"retrievedAt\":1791177500000,\"title\":\"BTC Price Prediction: Bulls Are Coiling Below $85.4K — The Next $4K Move Is Loading\",\"url\":\"https://blockchain.news/news/20261004-price-prediction-btc-bulls-are-coiling-below-854k-the\"},{\"claim\":\"Weekly recap states Bitcoin surged toward $87,000 on about $2.4B ETF inflows and dovish Fed expectations revitalizing crypto markets.\",\"kind\":\"recent\",\"primary\":false,\"publishedAt\":1790985600000,\"retrievedAt\":1791177500000,\"title\":\"Weekly Recap: Bitcoin Hits $87,000 As ETF Inflows And Rate Hopes Lift Crypto Markets\",\"url\":\"https://talkmarkets.com/article/weekly-recap-bitcoin-hits-87000-as-etf-inflows-and-rate-hopes-lift-crypto-market\"},{\"claim\":\"Citing Glassnode, reports the $85,000 sell wall on Binance BTC/USDT spot thinned after partial fill, allowing faster movement through the area but leaving resistance above.\",\"kind\":\"recent\",\"primary\":false,\"publishedAt\":1790985600000,\"retrievedAt\":1791177500000,\"title\":\"Bitcoin Breaks Above $85K as Sellers Pull Ask Orders, Glassnode Says\",\"url\":\"https://www.hokanews.com/2026/10/bitcoin-breaks-above-85k-as-sellers.html\"},{\"claim\":\"Reports BTC neared highest since January as $85k sell wall cleared after weak US jobs data; QCP cited resistance $87,400 as gateway to $90,000 and support $82,500.\",\"kind\":\"background\",\"primary\":false,\"publishedAt\":1790899200000,\"retrievedAt\":1791177500000,\"title\":\"Bitcoin nears highest level since January as $85,000 sell wall clears, US jobs data disappoints\",\"url\":\"https://www.theblock.co/news/markets/2026-10-02-bitcoin-nears-highest-level-january-85000-sell-wall-clears-us-jobs-data-disappoints-417570\"}],\"symbol\":\"BTCUSDT\",\"thesis\":\"WAIT / NO_TRADE for 24-48h PAPER: price 85528 sits mid-range after failed 87k-87.4k test and sharp high-volume drop from 87220; bullish ETF/macro flow evidence is contradicted by overhead resistance, reversal pattern, and macro tightening risk, leaving expected edge negative after fees.\",\"uncertainty\":[\"Publication timestamps taken from search last-modified values; exact original publish times not independently verified, recorded honestly from available metadata\",\"Analyst claims ($87,400 gateway, ATR envelope, Glassnode order-book thinning) are unverified and cannot alone support a trade without independent confirmation\",\"Host quote 85528.02 will be stale beyond 60 seconds at decision time; fresh refresh required before any quant calculation\",\"Order-book view limited to top 20 bids/asks; full depth, fees beyond 10 bps assumption, and daily executed notional usage are unknown\"]}}",
+    "itemIds": [
+      "37d2cb06-ffdc-4a29-8897-9681105e4ea2"
+    ],
+    "errorCode": "RESULT_ENVELOPE_INVALID"
+  },
+  "provenance": {
+    "projectId": "mbd22155bce6ab404c81f9d491",
+    "jobId": "mb801ff886b39d49fa92dcc2cb",
+    "taskId": "research",
+    "stepId": "s2002",
+    "invocationId": "mb5880028df2b14f0b89e98cdb",
+    "botId": "mb6408f593428d4b038d4d4b39",
+    "providerId": "muse",
+    "providerSessionId": "5ff46b19-7d83-4826-95b6-6a91cc90289f",
+    "providerRunId": "mb5880028df2b14f0b89e98cdb",
+    "nativeSessionId": "01a10a6f-5bf8-75c0-8517-df81059fe0c2",
+    "nativeTurnId": "01a10a6f-6176-7000-8c50-ed9e11433a8a",
+    "itemIds": [
+      "37d2cb06-ffdc-4a29-8897-9681105e4ea2"
+    ]
+  },
+  "sha256": "89efa179c919ae45a3d809f47009e3443a488dc76cdd325aa61e66efaa34641d"
+}

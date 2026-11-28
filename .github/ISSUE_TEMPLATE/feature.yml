@@ -1,0 +1,16 @@
+name: Feature or workflow request
+description: Suggest a change to a developer workflow.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do?
+      description: Describe the current workflow and the obstacle.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a successful result look like?
+    validations:
+      required: true

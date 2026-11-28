@@ -1,0 +1,2 @@
+import { buildSync } from 'esbuild';
+buildSync({entryPoints:['scripts/muxboost/edit-semantics-live.ts'],outfile:'apps/desktop/tmp/edit-semantics-live.mjs',bundle:true,platform:'node',format:'esm',loader:{'.md':'text'},external:['electron'],banner:{js:"import { createRequire as _createRequire } from 'node:module'; const require = _createRequire(import.meta.url);"},define:{__MUXBOOST_REVIEW_BUILD__:'true',__MUXCODE_BUILD_CHANNEL__:'"review"',__MUXCODE_APP_VERSION__:'"0.1.0-beta.13.19-review"'}});

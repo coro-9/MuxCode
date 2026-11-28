@@ -1,0 +1,29 @@
+{
+  "slot": "r02",
+  "task": "parcel-billing",
+  "syntheticFile": "lib/tariffs.mjs",
+  "lineCountIncludingFinalEmpty": 275,
+  "productionLineCap": 120,
+  "exactReturnedRanges": [
+    {
+      "first": 1,
+      "last": 120,
+      "sha256": "0e53e3fbd10da9f86441d64a05104981d607bb3ee7b8998fca9b6f00e077a97d",
+      "bytes": 1442
+    },
+    {
+      "first": 110,
+      "last": 229,
+      "sha256": "8bc58d73e8ab8755c2b159acbfab628f00fafe8d02755e91417577d7608bb25c",
+      "bytes": 1334
+    },
+    {
+      "first": 200,
+      "last": 275,
+      "sha256": "5ef5ea91b3088ee6a3c20f7abb63d93fdb6698b0e103b090995a228b117519c8",
+      "bytes": 822
+    }
+  ],
+  "uniqueHashesMatched": 3,
+  "source": "Reproduced original returned UTF-8 bytes from frozen synthetic file plus exact shipped read formatter and matched SHA-256 against each tool receipt."
+}

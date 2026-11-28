@@ -1,0 +1,75 @@
+{
+  "generator": "scripts/icon/build-icon.mjs",
+  "design": "MUX-03 original tile, exterior transparency only",
+  "source": "brand/official/MuxCode_Official_Logo_v1_SOURCE.png",
+  "source_sha256": "17057ce0b79de38856c5c01c7cba16b91ba2033a42fd73d137187ed3122f5944",
+  "master": "brand/official/MuxCode_Official_Logo_v1_ICON_MASTER_RGBA.png",
+  "master_sha256": "0532ba4bbf0d6a4ebae9de8c162caca8b9fdacd3ab49c9062d49f2e342b28bfb",
+  "recipe": "scripts/icon/tile-silhouette.json",
+  "recipe_sha256": "9c1089e094a63db48fff7019c3dce5c03321d271842b8c3bfdd3226fe6fd5564",
+  "layout": {
+    "source_crop_bounds": [
+      113,
+      113,
+      1138,
+      1131
+    ],
+    "master_size": 1115,
+    "master_offset": [
+      45,
+      48
+    ],
+    "master_gutter": 45
+  },
+  "tooling": {
+    "Pillow": "12.2.0"
+  },
+  "files": {
+    "icon.png": {
+      "size": 256,
+      "sha256": "34ff2a46e87feec0a898952b4419b2ce2f35622845251e7153b6faa42c9f0327"
+    },
+    "icon-16.png": {
+      "size": 16,
+      "sha256": "fede25f1d5a34ecdd4c61df71acb0c3a75d91050324badd5410583e8a891efe3"
+    },
+    "icon-32.png": {
+      "size": 32,
+      "sha256": "4c8bbc10e3ac4e9be025d3c13be20c179a0535151d5342e97ac360bc28df6e2c"
+    },
+    "icon-48.png": {
+      "size": 48,
+      "sha256": "647e31054b673d9e44a3817bddf2de976a31eb04191e7fd7d55f5f070e89dc25"
+    },
+    "icon-256.png": {
+      "size": 256,
+      "sha256": "34ff2a46e87feec0a898952b4419b2ce2f35622845251e7153b6faa42c9f0327"
+    },
+    "muxcode-app.png": {
+      "size": 512,
+      "sha256": "d4740968afaf70387c19a4ebbfb1a1ea09bafe7fa1d59831462be5933b070062"
+    },
+    "muxcode-tray-32.png": {
+      "size": 32,
+      "sha256": "4c8bbc10e3ac4e9be025d3c13be20c179a0535151d5342e97ac360bc28df6e2c"
+    },
+    "muxcode-notification-48.png": {
+      "size": 48,
+      "sha256": "647e31054b673d9e44a3817bddf2de976a31eb04191e7fd7d55f5f070e89dc25"
+    },
+    "icon.ico": {
+      "entries": [
+        16,
+        20,
+        24,
+        32,
+        40,
+        48,
+        64,
+        128,
+        256
+      ],
+      "sha256": "2f00bea3b009bb113fce60f2dab997c107dc5d5defd151b7046d67d62ade1bbc"
+    }
+  }
+}

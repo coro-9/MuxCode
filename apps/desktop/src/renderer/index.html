@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<!-- The pinned pan/zoom dependency creates an empty style element, then fills it
+     with its fixed stylesheet. Allow only those two exact contents; arbitrary
+     inline styles and scripts remain blocked. Verified by renderer-csp.test.cjs. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-/aQdAPrD+kc0v7HnGQTuKBtoP6ZN+lnzOGVJ1Qt6dfw='; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MuxCode</title>
+<link rel="stylesheet" href="./tokens.css" />
+<link rel="stylesheet" href="./primitives.css" />
+<link rel="stylesheet" href="./styles.css" />
+<link rel="stylesheet" href="./thread.css" />
+<link rel="stylesheet" href="./typography.css" />
+<link rel="stylesheet" href="./personal/personal.css" />
+<link rel="stylesheet" href="./muxbot/approved-v2/character-v2.css" />
+<link rel="stylesheet" href="./wave1-visual.css" />
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

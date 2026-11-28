@@ -1,0 +1,21 @@
+{
+  "name": "@muse-code-desktop/fake-msp-host",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/host.js",
+  "types": "dist/host.d.ts",
+  "exports": {
+    ".": { "types": "./dist/host.d.ts", "default": "./dist/host.js" }
+  },
+  "bin": {
+    "fake-msp-host": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test dist/**/*.test.js"
+  },
+  "devDependencies": {
+    "@muse-code/sdk": "1.4.9"
+  }
+}

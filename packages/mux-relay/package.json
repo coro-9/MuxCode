@@ -1,0 +1,22 @@
+{
+  "name": "@muse-code-desktop/mux-relay",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Owner-operated Telegram linking + delivery relay for MuxCode Personal channels. Node-only, zero runtime dependencies.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "fixture": "npm run build && node dist/fixture-run.js",
+    "start": "node dist/main.js"
+  },
+  "bin": {
+    "mux-relay": "dist/main.js"
+  }
+}

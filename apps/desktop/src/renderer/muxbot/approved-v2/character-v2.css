@@ -1,0 +1,127 @@
+/* User-approved V2 leaf. No global selectors, injected <style>, shadow DOM or images.
+   Import through the application's existing self-hosted stylesheet pipeline. */
+.mxc-v2{direction:ltr;position:relative;isolation:isolate;width:100%;max-width:520px;color:#edf3fd;font:14px/1.55 "Segoe UI",Tahoma,Arial,sans-serif;--status:#91bbdc}
+.mxc-v2 *, .mxc-v2 *::before, .mxc-v2 *::after{box-sizing:border-box}
+.mxc-v2 [hidden], .mxc-v2-popover[hidden]{display:none!important}
+.mxc-v2-stage{position:relative;width:100%;aspect-ratio:520 / 440;min-width:0}
+.mxc-v2 button{font:inherit;cursor:pointer}
+.mxc-v2 button:focus-visible,.mxc-v2-popover button:focus-visible,.mxc-v2-popover pre:focus-visible{outline:2px solid #80d8ff;outline-offset:4px}
+.mxc-v2 .station{position:absolute;width:520px;height:440px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:center;--light:var(--bot-accent,#7cddff);--face:var(--bot-accent,#69d6ff);--motion:running}
+.mxc-v2 .station svg{display:block;width:100%;height:100%;overflow:visible}
+.mxc-v2 .station .robot-rig{transition:filter .3s,opacity .3s}
+.mxc-v2 .station .lamp, .mxc-v2 .station .ear-light, .mxc-v2 .station .chest-light, .mxc-v2 .station .laptop-led{transition:opacity .25s,fill .25s,stroke .25s}
+.mxc-v2 .station .sleep-eyes, .mxc-v2 .station .waiting-eyes, .mxc-v2 .station .error-eyes{display:none}
+.mxc-v2 .station .head-nod{transform-origin:263px 221px}
+.mxc-v2 .station .arm-left{transform-origin:205px 254px}
+.mxc-v2 .station .arm-right{transform-origin:323px 254px}
+.mxc-v2 .station .eye-blink{transform-origin:264px 157px}
+.mxc-v2 .station .laptop-led{opacity:.35}
+.mxc-v2 .station .screen-spill{opacity:.2}
+.mxc-v2 .station[data-state="working"] .head-nod{animation:mxc-v2-head-work 3.4s ease-in-out infinite}
+.mxc-v2 .station[data-state="working"] .arm-left{animation:mxc-v2-type-left .48s ease-in-out infinite}
+.mxc-v2 .station[data-state="working"] .arm-right{animation:mxc-v2-type-right .48s ease-in-out infinite}
+.mxc-v2 .station[data-state="working"] .eye-blink{animation:mxc-v2-eye-blink 5.2s linear infinite}
+.mxc-v2 .station[data-state="working"] .laptop-led{opacity:1}
+.mxc-v2 .station[data-state="working"] .screen-spill{opacity:.65}
+.mxc-v2 .station[data-state="working"] .lamp{filter:drop-shadow(0 0 3px #56bffc)}
+.mxc-v2 .station[data-state="waiting"]{--light:#f3c184;--face:#f3c184}
+.mxc-v2 .station[data-state="waiting"] .awake-eyes{display:none}
+.mxc-v2 .station[data-state="waiting"] .waiting-eyes{display:block}
+/* Standby is powered and listening: eyes stay OPEN (the previous sleep-eyes
+   read as 'off'). Living presence is a slow blink + a near-weightless float,
+   only while data-motion='idle' (visible, active, motion allowed). */
+.mxc-v2 .station[data-state="standby"] .laptop-led{opacity:.1}
+.mxc-v2 .station[data-state="standby"] .screen-spill{opacity:.06}
+.mxc-v2 .station[data-state="standby"] .lamp,.mxc-v2 .station[data-state="standby"] .ear-light,.mxc-v2 .station[data-state="standby"] .chest-light{opacity:.4}
+.mxc-v2 .station[data-state="stopped"] .robot-rig{filter:grayscale(1) brightness(.71);opacity:.83}
+.mxc-v2 .station[data-state="stopped"] .awake-eyes{display:none}
+.mxc-v2 .station[data-state="stopped"] .sleep-eyes{display:block}
+.mxc-v2 .station[data-state="stopped"] .ear-light, .mxc-v2 .station[data-state="stopped"] .chest-light, .mxc-v2 .station[data-state="stopped"] .lamp{opacity:.15;filter:none}
+.mxc-v2 .station[data-state="stopped"] .laptop-led, .mxc-v2 .station[data-state="stopped"] .screen-spill{opacity:0}
+.mxc-v2 .station[data-state="stopped"] .laptop-outer{fill:#151d29;stroke:#303c4e}
+.mxc-v2 .station[data-state="stopped"] .laptop-mark{stroke:#64738b;opacity:.45}
+/* Paused: powered but low-energy — lowered eyes, dimmed (not grayscale)
+   shell, no motion. Reads as 'holding', never as OFF. */
+.mxc-v2 .station[data-state="paused"] .awake-eyes{display:none}
+.mxc-v2 .station[data-state="paused"] .sleep-eyes{display:none}
+.mxc-v2 .station[data-state="paused"] .waiting-eyes{display:block}
+.mxc-v2 .station[data-state="paused"] .robot-rig{filter:brightness(.82) saturate(.75);opacity:.92}
+.mxc-v2 .station[data-state="paused"] .lamp,.mxc-v2 .station[data-state="paused"] .ear-light,.mxc-v2 .station[data-state="paused"] .chest-light{opacity:.28}
+.mxc-v2 .station[data-state="paused"] .laptop-led{opacity:.08}
+.mxc-v2 .station[data-state="paused"] .screen-spill{opacity:.04}
+/* Idle tier: powered-but-not-working seats still live — slow blink, a tiny
+   buoyant float; waiting seats get an attentive near-stillness instead. */
+.mxc-v2 .station[data-motion="idle"] .eye-blink{animation:mxc-v2-eye-blink 6.8s linear infinite;animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-motion="idle"] .robot-rig{animation:mxc-v2-idle-float 7.5s ease-in-out infinite;animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-state="waiting"][data-motion="idle"] .head-nod{animation:mxc-v2-wait-tilt 6.2s ease-in-out infinite;animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-state="working"] .eye-blink{animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-motion="off"] *, .mxc-v2 [data-page-hidden="true"] .station *{animation-play-state:paused!important}
+/* Gaze + head life (same layers, transform only). Standby glances now and
+   then and breathes a fraction of a degree; working looks down at the
+   laptop and scans; waiting holds an attentive centred gaze. */
+.mxc-v2 .station[data-motion="idle"]:is([data-state="standby"],[data-state="ready"]) .eye-look{animation:mxc-v2-eye-glance 9.5s ease-in-out infinite;animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-motion="idle"]:is([data-state="standby"],[data-state="ready"]) .head-nod{animation:mxc-v2-head-idle 10s ease-in-out infinite;animation-delay:var(--blink-delay,0s)}
+.mxc-v2 .station[data-state="working"][data-motion="on"] .eye-look{animation:mxc-v2-eye-focus 4.6s ease-in-out infinite}
+@keyframes mxc-v2-eye-glance{0%,36%,100%{transform:translate(0,0)}42%,54%{transform:translate(-3px,0)}60%,70%{transform:translate(3px,.5px)}76%{transform:translate(0,0)}}
+@keyframes mxc-v2-eye-focus{0%,100%{transform:translate(-2px,2.5px)}50%{transform:translate(2.5px,2.5px)}}
+@keyframes mxc-v2-head-idle{0%,100%{transform:rotate(0)}30%{transform:rotate(-.45deg)}65%{transform:rotate(.4deg) translateY(.4px)}}
+/* Screen-face glyphs. ✓/×/♥ replace the resting face briefly; '?' sits
+   between attentive eyes. The pop-in is a one-shot and must not freeze at
+   frame 0 when the seat itself is motion-off (stopped/error/paused). */
+.mxc-v2 .station .face-glyph .glyph{display:none;transform-box:fill-box;transform-origin:center}
+.mxc-v2 .station[data-face="success"] .glyph-success,.mxc-v2 .station[data-face="failure"] .glyph-failure,.mxc-v2 .station[data-face="heart"] .glyph-heart,.mxc-v2 .station[data-face="question"] .glyph-question{display:inline;animation:mxc-v2-glyph-in .32s ease-out}
+.mxc-v2 .station .face-glyph .glyph{animation-play-state:running!important}
+.mxc-v2 .station:is([data-face="success"],[data-face="failure"],[data-face="heart"]) :is(.awake-eyes,.sleep-eyes,.waiting-eyes,.face-mouth){display:none!important}
+.mxc-v2 .station[data-face="success"]{--face:#6bdec0}
+.mxc-v2 .station[data-face="failure"]{--face:#f294a5}
+.mxc-v2 .station[data-face="question"] .glyph-question{--face:#f3c184}
+@keyframes mxc-v2-glyph-in{0%{opacity:0;transform:scale(.72)}100%{opacity:1;transform:scale(1)}}
+@keyframes mxc-v2-idle-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes mxc-v2-wait-tilt{0%,100%{transform:rotate(-.35deg)}50%{transform:rotate(.35deg) translateY(.5px)}}
+@keyframes mxc-v2-type-left{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(1.1deg) translateY(2px)}}
+@keyframes mxc-v2-type-right{0%,100%{transform:rotate(1deg) translateY(2px)}50%{transform:rotate(-1.1deg) translateY(0)}}
+@keyframes mxc-v2-head-work{0%,100%{transform:rotate(-.65deg)}50%{transform:rotate(.55deg) translateY(1px)}}
+@keyframes mxc-v2-eye-blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.12)}}
+.mxc-v2 .thought{position:absolute;left:78.2%;top:27%;width:42px;height:37px;border:1px solid #fff;border-radius:16px 16px 16px 6px;display:flex;align-items:center;justify-content:center;gap:4px;background:#f2f6fc;color:#1b2b41;box-shadow:0 5px 16px #0004,0 1px 0 #fff inset;padding:0;z-index:3;transform-origin:center}
+.mxc-v2 .thought::after{content:"";position:absolute;left:6px;bottom:-6px;width:9px;height:9px;transform:skewY(-35deg);border-radius:0 0 0 3px;background:#f2f6fc;border-bottom:1px solid #fff}
+.mxc-v2 .thought span{height:4px;width:4px;border-radius:50%;background:#3d5979}
+.mxc-v2 .thought:hover{box-shadow:0 0 0 4px #87baff22,0 6px 18px #0005}
+.mxc-v2 .thought[aria-expanded="true"]{box-shadow:0 0 0 3px #68aeff,0 6px 18px #0005}
+.mxc-v2 [data-state="working"][data-motion="on"] .thought span{animation:mxc-v2-dot-work 1.2s ease-in-out infinite}
+.mxc-v2 .thought span:nth-child(2){animation-delay:.12s!important}
+.mxc-v2 .thought span:nth-child(3){animation-delay:.24s!important}
+@keyframes mxc-v2-dot-work{0%,60%,100%{transform:translateY(0);opacity:.65}30%{transform:translateY(-2px);opacity:1}}
+.mxc-v2 [data-state="stopped"] .thought{background:#d6dfed;border-color:#bdcadb;box-shadow:0 3px 10px #0003}
+.mxc-v2 [data-state="stopped"] .thought::after{background:#d6dfed;border-color:#bdcadb}
+/* Exactly the original station geometry. Parent seat owns positioning/camera. */
+.mxc-v2 .station{--scale:1}
+.mxc-v2 .thought::before{content:"";position:absolute;inset:calc(-1 * var(--bubble-hit-pad,0px));background:transparent}
+.mxc-v2[data-runtime-state="error"] .station{--light:#f294a5;--face:#f294a5}
+/* Original identity hierarchy, below the art; never on the visor. */
+.mxc-v2-identity{direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 10px 8px;min-width:0}
+.mxc-v2-name-row{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.mxc-v2-name{font-size:21px;letter-spacing:-.6px;line-height:1.2;margin:0;font-weight:650;overflow-wrap:anywhere}
+.mxc-v2-role{color:#a6c6f9;border:1px solid #3b577b;background:#1c2d44;border-radius:6px;font:9px/1.5 Consolas,monospace;letter-spacing:1px;padding:3px 8px}
+.mxc-v2-office{font-size:11px;color:#8e9fb7;margin-top:5px;overflow-wrap:anywhere}
+.mxc-v2-status{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;border:1px solid #305466;color:var(--status);border-radius:25px;padding:6px 11px;white-space:nowrap}
+.mxc-v2-status i{width:6px;height:6px;background:var(--status);border-radius:50%}
+/* The popup is NOT a child of the scaled world; preserve a readable UI size. */
+.mxc-v2-popover{direction:ltr;position:fixed;width:266px;max-width:calc(100vw - 24px);z-index:80;border:1px solid #567aa4;border-radius:12px;background:#0a121e;color:#dbe9ff;box-shadow:0 16px 42px #0006,0 0 0 1px #84b9ff0b;overflow:hidden;font:12px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+.mxc-v2-popover *{box-sizing:border-box}
+.mxc-v2-output-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#162438;border-bottom:1px solid #273a53;font-size:11px}
+.mxc-v2-output-head strong{font-weight:650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mxc-v2-output-kind{margin-left:auto;color:#9dafc4;border:1px solid #3b4c64;font:8px/1.3 Consolas,monospace;letter-spacing:.7px;padding:2px 4px;border-radius:3px;white-space:nowrap}
+.mxc-v2-output-close{width:23px;height:23px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#b2c6e0;border-radius:5px;font-size:17px;cursor:pointer;flex-shrink:0}
+.mxc-v2-output-close:hover{background:#263d5a}
+.mxc-v2-terminal{padding:11px 13px;font:10.5px/1.8 Consolas,"Cascadia Code",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;height:115px;max-height:40vh;overflow:auto;color:#b7c9dd;tab-size:2;text-align:left}
+.mxc-v2-output-foot{border-top:1px solid #23314a;padding:7px 11px;color:#8498b4;font-size:10px;display:flex;justify-content:space-between;gap:7px}
+.mxc-v2-output-full{background:transparent;border:0;color:#a6c6f9;padding:0;font:inherit;cursor:pointer}
+.mxc-v2-output-full:hover{text-decoration:underline}
+.mxc-v2[data-size="small"] .mxc-v2-identity{padding:5px 0 0;gap:4px;flex-wrap:wrap}
+.mxc-v2[data-size="small"] .mxc-v2-name{font-size:12px;letter-spacing:0}
+.mxc-v2[data-size="small"] .mxc-v2-name-row{gap:5px}
+.mxc-v2[data-size="small"] .mxc-v2-role{font-size:8px;padding:1px 4px;letter-spacing:.3px}
+.mxc-v2[data-size="small"] .mxc-v2-status{font-size:10px;padding:2px 5px;gap:4px}
+.mxc-v2[data-size="small"] .mxc-v2-office{display:none}
+.mxc-v2[data-layout="portrait"] .mxc-v2-identity{display:none}
+@media(prefers-reduced-motion:reduce){.mxc-v2 *,.mxc-v2 *::before,.mxc-v2 *::after{animation:none!important;transition:none!important}}

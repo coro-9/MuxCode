@@ -1,0 +1,297 @@
+{
+  "policy": "MUXCODE_SETUP_DATA_REWRITE_V1",
+  "vendorSetupSha256": "1e47eb606dad4c5c1568cfb8f4e970e1051ba5806aedb1ff3256284a8280d83b",
+  "normalizedHeaderSha256": "6cf3dbd1737ff7ca3147eb527f1bca6b4f9c45fa151cd186f5988ccbdaf38eeb",
+  "peAt": 272,
+  "optionalAt": 296,
+  "sectionAt": 520,
+  "mutableHeaderOffsets": [
+    304,
+    352,
+    412,
+    432,
+    648,
+    656,
+    692,
+    700
+  ],
+  "headerSize": 1024,
+  "resourceOffset": 168960,
+  "resourceRva": 180224,
+  "resourcePrefixSize": 1120,
+  "normalizedResourcePrefixSha256": "c4e69bdb923bb442e9798b66658694fa9d0820081899b7268ae775a06ad81921",
+  "tailSize": 89304,
+  "tailSha256": "85a905645e5bf5217bbc6292abfb54d6f939d2de6675fe231cb05bede1afbd65",
+  "sections": [
+    {
+      "name": ".text",
+      "size": 119808,
+      "virtualSize": 119595,
+      "rva": 4096,
+      "offset": 1024,
+      "sha256": "fd81763368347d1eb6150f2168c2a74db931da410e4463356393a449e63fcf0c"
+    },
+    {
+      "name": ".rdata",
+      "size": 44544,
+      "virtualSize": 44206,
+      "rva": 126976,
+      "offset": 120832,
+      "sha256": "6bfb7062d9ff4040c8df23c186c46a1493c88c4012ad7d1b62c0d64887cff083"
+    },
+    {
+      "name": ".data",
+      "size": 3584,
+      "virtualSize": 6256,
+      "rva": 172032,
+      "offset": 165376,
+      "sha256": "4c5620e1ead6f60579b93795eb732c7a56231c77d526e18e2cbd96d5c97c7761"
+    },
+    {
+      "name": ".reloc",
+      "size": 6656,
+      "virtualSize": 6412,
+      "rva": null,
+      "offset": null,
+      "sha256": "c972b83532cc8a1ca34c592c650e63ff2062060a512fa36c9d4fc4afb5bb3781"
+    }
+  ],
+  "resources": [
+    {
+      "keys": [
+        "DATA",
+        131,
+        1033
+      ],
+      "descriptor": 792,
+      "codepage": 1252,
+      "size": null,
+      "tailOffset": null,
+      "sha256": null
+    },
+    {
+      "keys": [
+        "FLAGS",
+        132,
+        1033
+      ],
+      "descriptor": 808,
+      "codepage": 1252,
+      "size": 12,
+      "tailOffset": 0,
+      "sha256": "73a13748a4a02a80d7ffceb873c81286647fe742f90eff8df47502a87b694aa8"
+    },
+    {
+      "keys": [
+        3,
+        1,
+        1033
+      ],
+      "descriptor": 824,
+      "codepage": 1252,
+      "size": 727,
+      "tailOffset": 12,
+      "sha256": "fede25f1d5a34ecdd4c61df71acb0c3a75d91050324badd5410583e8a891efe3"
+    },
+    {
+      "keys": [
+        3,
+        2,
+        1033
+      ],
+      "descriptor": 840,
+      "codepage": 1252,
+      "size": 987,
+      "tailOffset": 740,
+      "sha256": "3d7edcdd2b26632a7b30f764687d9225118ce7deeb8358a25337969ac909ea9a"
+    },
+    {
+      "keys": [
+        3,
+        3,
+        1033
+      ],
+      "descriptor": 856,
+      "codepage": 1252,
+      "size": 1297,
+      "tailOffset": 1728,
+      "sha256": "c33a67f74ad06d083ec62b406f0f77264767e6550429b4f6903246328444880b"
+    },
+    {
+      "keys": [
+        3,
+        4,
+        1033
+      ],
+      "descriptor": 872,
+      "codepage": 1252,
+      "size": 2008,
+      "tailOffset": 3028,
+      "sha256": "4c8bbc10e3ac4e9be025d3c13be20c179a0535151d5342e97ac360bc28df6e2c"
+    },
+    {
+      "keys": [
+        3,
+        5,
+        1033
+      ],
+      "descriptor": 888,
+      "codepage": 1252,
+      "size": 2613,
+      "tailOffset": 5036,
+      "sha256": "0eb3ae9b991008a099e68c2513bdbe317fe8a73f53204bab30d5a23ef518081b"
+    },
+    {
+      "keys": [
+        3,
+        6,
+        1033
+      ],
+      "descriptor": 904,
+      "codepage": 1252,
+      "size": 3540,
+      "tailOffset": 7652,
+      "sha256": "647e31054b673d9e44a3817bddf2de976a31eb04191e7fd7d55f5f070e89dc25"
+    },
+    {
+      "keys": [
+        3,
+        7,
+        1033
+      ],
+      "descriptor": 920,
+      "codepage": 1252,
+      "size": 5184,
+      "tailOffset": 11192,
+      "sha256": "1e86ea75636e5d8091b4ff6652558c2980f6a71fbdb72587f2b956a56a5b38dd"
+    },
+    {
+      "keys": [
+        3,
+        8,
+        1033
+      ],
+      "descriptor": 936,
+      "codepage": 1252,
+      "size": 15335,
+      "tailOffset": 16376,
+      "sha256": "408d4f6a789ca124d7a1e0e0817ac71aa5130c6e9266438bf3ad9d0463f4ceb0"
+    },
+    {
+      "keys": [
+        3,
+        9,
+        1033
+      ],
+      "descriptor": 952,
+      "codepage": 1252,
+      "size": 52480,
+      "tailOffset": 31712,
+      "sha256": "34ff2a46e87feec0a898952b4419b2ce2f35622845251e7153b6faa42c9f0327"
+    },
+    {
+      "keys": [
+        6,
+        7,
+        1033
+      ],
+      "descriptor": 968,
+      "codepage": 1252,
+      "size": 1048,
+      "tailOffset": 84192,
+      "sha256": "0006cad215def152b7dcb1273af6eeba52177405104408622881fa740a45bcca"
+    },
+    {
+      "keys": [
+        6,
+        8,
+        1033
+      ],
+      "descriptor": 984,
+      "codepage": 1252,
+      "size": 1540,
+      "tailOffset": 85240,
+      "sha256": "f9896cc5a6674d3f004716be45fb303aacc9fc5baa820a661ba6d27d99974d5f"
+    },
+    {
+      "keys": [
+        6,
+        9,
+        1033
+      ],
+      "descriptor": 1000,
+      "codepage": 1252,
+      "size": 338,
+      "tailOffset": 86780,
+      "sha256": "c481cc2bd168f5bfd5ef5b1fda6a7064d846b053dce1528a8fb5708cf5873d2d"
+    },
+    {
+      "keys": [
+        14,
+        1,
+        1033
+      ],
+      "descriptor": 1016,
+      "codepage": 1252,
+      "size": 132,
+      "tailOffset": 87120,
+      "sha256": "d7da05b8dac8895ace458ea6c7b462f911fd9d5a4929ee8c014bec7e571601a9"
+    },
+    {
+      "keys": [
+        14,
+        107,
+        1033
+      ],
+      "descriptor": 1032,
+      "codepage": 1252,
+      "size": 34,
+      "tailOffset": 87252,
+      "sha256": "9f8d3c735f57ec1d0c60b9429f4c64eb1adec6e77084b89d55cd188897e494c2"
+    },
+    {
+      "keys": [
+        14,
+        108,
+        1033
+      ],
+      "descriptor": 1048,
+      "codepage": 1252,
+      "size": 34,
+      "tailOffset": 87288,
+      "sha256": "e3a01fe1922074f8dff9e049cd64133d77d1d6a9f008da9ba06baf49f8d1a679"
+    },
+    {
+      "keys": [
+        16,
+        1,
+        1033
+      ],
+      "descriptor": 1064,
+      "codepage": 1252,
+      "size": 980,
+      "tailOffset": 87324,
+      "sha256": "a8ab1238f13e1fe9e00690621183254445215f45bc87e465c9ed61dd8d44634d"
+    },
+    {
+      "keys": [
+        24,
+        1,
+        1033
+      ],
+      "descriptor": 1080,
+      "codepage": 1252,
+      "size": 999,
+      "tailOffset": 88304,
+      "sha256": "4efcab28b7b3bc5b6c4f7450d0fd4f4bc780710013e898cf70fcac63b8619e28"
+    }
+  ],
+  "provenance": {
+    "reportFile": "LEFT.json",
+    "reportSha256": "169cf15f9bcc21e67e58b3542ffbff779b8f99667115656e1c4d61a97a78e6ab",
+    "selectedSetup": "MuxCode-Desktop-Windows-Setup-x64.exe",
+    "vendorFile": "Setup.exe",
+    "boundedSelectedSetupBytesRead": 91448,
+    "oldDataRead": false
+  }
+}
