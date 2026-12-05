@@ -4,7 +4,11 @@
 
 <p align="center"><strong>Code with an assistant, direct a Studio team, and give repeat jobs to personal bots.</strong><br>First Public Beta · Version 1.0.2 · Windows x64</p>
 
-<p align="center"><strong><a href="https://github.com/coro-9/MuxCode/releases/download/v1.0.2/MuxCode-Desktop-Windows-Setup-x64.exe">Download for Windows x64</a></strong> · <a href="docs/INSTALL.md">Installation guide &amp; checksum</a> · <a href="docs/media/muxcode-launch.mp4">Watch the 38-second demo</a></p>
+<p align="center"><a href="https://github.com/coro-9/MuxCode/releases/latest/download/MuxCode-Desktop-Windows-Setup-x64.exe"><img src="docs/media/download-windows.svg" width="360" alt="Download the MuxCode installer for Windows x64"></a></p>
+
+<p align="center">Click the button above, then open <strong>MuxCode-Desktop-Windows-Setup-x64.exe</strong> from Downloads.<br>GitHub’s “Code → Download ZIP” contains source files for developers.</p>
+
+<p align="center"><a href="docs/INSTALL.md">Installation guide &amp; checksum</a> · <a href="docs/media/muxcode-launch.mp4">Watch the 38-second demo</a></p>
 
 ![MuxCode Studio’s Office view. Studio Lead sits in Management, with Copywriter and Launch Reviewer in Development. The project sidebar and task, activity, and results tabs are visible.](docs/media/muxcode-studio-workspace.png)
 
@@ -16,7 +20,7 @@ A code change starts with a conversation, but the work lives in a project. MuxCo
 
 ## Install the Public Beta
 
-1. Download **MuxCode for Windows x64** and verify the installer against the SHA-256 in the [installation guide](docs/INSTALL.md). Windows may show **Unknown publisher** because Setup has no Authenticode certificate.
+1. [Download the Windows x64 installer (.exe)](https://github.com/coro-9/MuxCode/releases/latest/download/MuxCode-Desktop-Windows-Setup-x64.exe) and verify it against the SHA-256 in the [installation guide](docs/INSTALL.md). Windows may show **Unknown publisher** because Setup has no Authenticode certificate.
 2. Run Setup under the Windows account that will use MuxCode. Approve the Windows administrator prompt to finish configuring protected updates.
 3. Open MuxCode, choose a project folder and select **Connect** for the provider you want to use. Choose an available model and send your first task.
 
