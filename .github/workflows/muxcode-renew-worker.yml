@@ -1,0 +1,74 @@
+name: MuxCode pinned renewal worker
+on:
+  workflow_call:
+    secrets:
+      MUXCODE_ESCROW_WRITER_SHARES:
+        required: true
+      MUXCODE_ESCROW_GATE_READ_TOKEN:
+        required: true
+      MUXCODE_ESCROW_GATE_ORIGIN:
+        required: true
+permissions: {}
+jobs:
+  renew:
+    if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: windows-2025
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Renew verified public release
+        shell: python -I {0}
+        env:
+          MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_SHARES }}
+          MUXCODE_ESCROW_GATE_READ_TOKEN: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
+          MUXCODE_ESCROW_GATE_ORIGIN: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
+          MUXCODE_RENEWAL_CONTENTS_TOKEN: ${{ github.token }}
+        run: |
+          """Embedded inside the SHA-pinned reusable GitHub workflow. Standard library only."""
+          from pathlib import Path
+          import hashlib
+          import io
+          import os
+          import sys
+          import tempfile
+          import urllib.request
+          import zipfile
+
+          NODE_SHA="86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6"
+          NAMES={"proposal.cjs","renew.cjs","rotation.py","rotate.py","scheduler/public-github.py","policy-lineage.cjs",
+                 "hosted.py","git_journal.py","free_worker.py","launch.json","grant.json","original.json","original-sums.txt","pins.json"}
+
+          def fetch(url,pin,limit,destination):
+              class RefuseRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self,*args):return None
+              read=urllib.request.build_opener(RefuseRedirect)
+              digest=hashlib.sha256();size=0
+              with read.open(url,timeout=45) as response,destination.open("xb") as out:
+                  if response.status!=200:raise ValueError("Unexpected download response")
+                  while block:=response.read(1024*1024):
+                      size+=len(block)
+                      if size>limit:raise ValueError("Public download exceeds limit")
+                      digest.update(block);out.write(block)
+              if size==0 or digest.hexdigest()!=pin:raise ValueError("Pinned public download differs")
+
+          def main(config):
+              if not (sys.platform=="win32" and os.environ["GITHUB_REPOSITORY"]=="coro-9/MuxCode" and
+                      os.environ["GITHUB_REPOSITORY_ID"]=="1462828461" and os.environ["GITHUB_REF"]=="refs/heads/main"
+                      and os.environ["GITHUB_EVENT_NAME"] in ("schedule","workflow_dispatch")):raise ValueError("Invalid workflow context")
+              with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"],prefix="mux-renew-") as tmp:
+                  base=Path(tmp);work=base/"state";root=base/"worker";work.mkdir();root.mkdir()
+                  fetch("https://raw.githubusercontent.com/coro-9/MuxCode/"+config["bundleCommit"]+"/release-tools/renewal-worker.zip",
+                        config["bundleSha256"],8*1024*1024,base/"public.zip")
+                  with zipfile.ZipFile(base/"public.zip") as z:
+                      names=NAMES|({"escrow.json","slot_writer.py","open-slot.cjs"} if "escrowGrantId" in config else set())
+                      if set(z.namelist())!=names or len(z.infolist())!=len(names):raise ValueError("Unexpected worker files")
+                      for item in z.infolist():
+                          if not 0<item.file_size<=8*1024*1024:raise ValueError("Unexpected member size")
+                          target=root/item.filename;target.parent.mkdir(exist_ok=True)
+                          with target.open("xb") as out:out.write(z.read(item))
+                  fetch("https://nodejs.org/dist/v24.22.3/win-x64/node.exe",NODE_SHA,160*1024*1024,root/"node.exe")
+                  sys.path.insert(0,str(root));from free_worker import execute
+                  execute(root,config,work)
+
+          main({'bundleCommit': '4752fbe9653726afbe630e305226cd1638b1ee76', 'stateGenesis': 'b71933475403800280b3a7b184e1afecbaa588da', 'bundleSha256': '34a268bcdd657ddd7e017367e0365541a6f4ce7cbbabc941184d509d623b9171', 'escrowGrantId': '5ee73508c6420c8017eb96619bfb74234fd214a2bf340cb521ab960dfaca0ac1', 'gateOriginSha256': '677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05', 'writerSharesSha256': 'cf3b33c412b61db9260f1d3e9ed59091c9b7615801d15e13b768f030a05ae53f'})
