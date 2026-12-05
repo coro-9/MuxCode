@@ -32,7 +32,7 @@ export function bindMetaRecovery(reg: ProjectRegistry, conversationId: string, p
 
 /** Visible text only: never SDK items, reasoning, tool calls, or response origin. */
 export function metaResumeInput(messages: readonly ChatMessage[], prompt: string, input?: TurnParts): TurnParts {
-  const visible = messages.filter(m => m.text && ((m.role === 'user' && m.state === 'sent') || (m.role === 'assistant' && m.state === 'completed')));
+  const visible = messages.filter(m => !m.localOnlyHistory && m.text && ((m.role === 'user' && m.state === 'sent') || (m.role === 'assistant' && m.state === 'completed')));
   // A crash may have durably saved the pending user message already.
   if (visible.at(-1)?.role === 'user' && visible.at(-1)?.text === prompt) visible.pop();
   const history: { role: string; text: string }[] = [];

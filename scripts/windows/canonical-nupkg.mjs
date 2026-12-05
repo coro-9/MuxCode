@@ -1,6 +1,7 @@
 // Evidence prototype. Preserve exact nuspec/lib/core-property bytes and compressed ranges.
 import {createHash} from 'node:crypto';
 import {inspectZip,verifyRange,writeCanonicalZip,canonicalName} from './canonical-zip.mjs';
+import { launcherMember, needsProtectedLauncher, readProtectedLauncher } from './protected-update-launcher.mjs';
 export const NUPKG_POLICY='muxcode-canonical-nupkg-opc-v1';
 const assert=(v,m)=>{if(!v)throw Error('CANONICAL_NUPKG: '+m);};
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -37,6 +38,23 @@ export async function canonicalizeNupkg(request){
  const canonicalCore=corePrefix+cv.sha256.slice(0,32)+'.psmdcp';
  const canonicalRelationships=Buffer.from(rels(canonicalCore,'R'+hash('manifest\0/'+manifest).slice(0,16),'R'+hash('core-properties\0/'+canonicalCore).slice(0,16)),'utf8');
  const entries=[range(core,cv,canonicalCore),{name:'_rels/.rels',bytes:canonicalRelationships,sha256:hash(canonicalRelationships)}],preserved=[];
- for(const e of zip.entries){if(e===core||e===rel)continue;const pin=pins.get(e.name);assert(pin&&pin.size===e.size,'unexpected path/size');const v=await verifyRange({...e,sha256:pin.sha256});entries.push(range(e,v));preserved.push({name:e.name,size:e.size,sha256:v.sha256,compressedSha256:v.compressedSha256});pins.delete(e.name);}assert(!pins.size,'missing expected member');
- const result=await writeCanonicalZip({entries,output});return{...result,nupkgPolicy:NUPKG_POLICY,transforms:{oldCorePart:core.name,newCorePart:canonicalCore,oldRelationshipsSha256:rv.sha256,newRelationshipsSha256:hash(canonicalRelationships),corePropertiesSha256:cv.sha256,preserved},limits:['Container timestamps are fixed metadata only; no release/signing date is fabricated.','No nuspec, lib payload, or core-property content changed.','Input raw artifacts remain unchanged; ordinary package policy validation is a required separate prerequisite and successor check.']};
+ const protectedLauncher = needsProtectedLauncher(output) ? await readProtectedLauncher() : null;
+ if (protectedLauncher) assert(pins.has(launcherMember), 'maker launcher missing');
+ let launcherReplacement;
+ for (const e of zip.entries) {
+   if (e === core || e === rel) continue;
+   const pin = pins.get(e.name);
+   assert(pin && pin.size === e.size, 'unexpected path/size');
+   const v = await verifyRange({...e,sha256:pin.sha256});
+   if (protectedLauncher && e.name === launcherMember) {
+     entries.push(protectedLauncher);
+     launcherReplacement = {member:e.name, makerSha256:v.sha256, installedSha256:protectedLauncher.sha256};
+   } else {
+     entries.push(range(e,v));
+     preserved.push({name:e.name,size:e.size,sha256:v.sha256,compressedSha256:v.compressedSha256});
+   }
+   pins.delete(e.name);
+ }
+ assert(!pins.size,'missing expected member');
+ const result=await writeCanonicalZip({entries,output});return{...result,nupkgPolicy:NUPKG_POLICY,transforms:{oldCorePart:core.name,newCorePart:canonicalCore,oldRelationshipsSha256:rv.sha256,newRelationshipsSha256:hash(canonicalRelationships),corePropertiesSha256:cv.sha256,preserved,...(launcherReplacement?{launcherReplacement}:{})},limits:['Container timestamps are fixed metadata only; no release/signing date is fabricated.','Nuspec, core-property data and application payload match the validated maker inputs. The launcher substitution is recorded when required by the protected update service.','Input raw artifacts remain unchanged; ordinary package policy validation is a required separate prerequisite and successor check.']};
 }

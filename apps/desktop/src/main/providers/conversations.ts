@@ -120,7 +120,7 @@ export class ProviderConversations {
         const live = this.coordinator.binding(sessionId);
         if (live !== binding || live.providerId !== owner.providerId || live.connectionId !== owner.connectionId || live.accountId !== owner.accountId || live.runtimeId !== owner.runtimeId || live.generation !== owner.generation || live.runtimeSessionId !== owner.runtimeSessionId || live.projectPath !== owner.projectPath || canonicalWorkspace(project.windowsPath) !== live.projectPath) return null;
       }
-      return { conversationId, projectId: project.id, title: conversation.title, projectName: project.label };
+      return { conversationId, projectId: project.id, title: conversation.legacyContext ? 'Coding chat' : conversation.title, projectName: project.label };
     } catch {
       return null;
     }
@@ -281,7 +281,7 @@ export class ProviderConversations {
         // tool exposure). Resumed threads carry their original surface.
         owner.runtimeSessionId
           ? undefined
-          : { initialRequest: reg.drafts?.[c.id] },
+          : { initialRequest: c.legacyContext ? undefined : reg.drafts?.[c.id] },
       );
     } catch (error) {
       if (error instanceof ProviderFault && error.code === 'session-unresumable') {

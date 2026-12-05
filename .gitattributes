@@ -3,3 +3,24 @@
 *.gif binary
 *.ico binary
 *.mp4 binary
+apps/desktop/src/main/providers/runtime-supervisor.cjs text eol=lf
+apps/desktop/assets/skills/**/SKILL.md text eol=lf
+# The release pipeline hashes these reviewed Windows tooling inputs byte-for-byte.
+scripts/windows/canonical-zip.mjs text eol=lf
+scripts/windows/canonical-nupkg.mjs text eol=lf
+scripts/windows/protected-update-launcher.mjs text eol=lf
+scripts/windows/setup-rewrite.mjs text eol=lf
+scripts/windows/squirrel-package-identity.mjs text eol=lf
+scripts/windows/setup-version-resource.mjs text eol=lf
+scripts/windows/setup-profile.json text eol=lf
+scripts/windows/verify-canonical-setup.mjs text eol=lf
+scripts/windows/setup-resource.cjs text eol=lf
+scripts/windows/verify-setup-payload.cjs text eol=lf
+scripts/windows/portable-payload.mjs text eol=lf
+scripts/windows/validate-package-inputs.mjs text eol=lf
+scripts/windows/native-google-package.mjs text eol=lf
+scripts/windows/workspace-release-approval.mjs text eol=lf
+scripts/windows/package-input-policy.mjs text eol=lf
+scripts/windows/nupkg-payload.mjs text eol=lf
+scripts/windows/squirrel-stub-policy.mjs text eol=lf
+scripts/windows/squirrel-updater-policy.mjs text eol=lf

@@ -96,7 +96,18 @@ describe('marked legacy plus bounded Chromium bootstrap caches',()=>{
   it('rejects hardlinked Local State, marker, and recognized cache files without changing either link',()=>{
     const f=fixture();try{
       for(const p of [join(f.current,'Local State'),join(f.legacy,marker),join(f.shader,'index'),join(f.cache,'cache.db')]){
-        const alias=join(f.root,'linked-original');linkSync(p,alias);const before=readFileSync(alias);assert.throws(()=>chooseDataRoot(f.root),/DATA_ROOT_CONFLICT/);assert.deepEqual(readFileSync(alias),before);rmSync(alias);
+        const alias=join(f.root,'linked-original');
+        const before=readFileSync(p), original=fs.lstatSync(p,{bigint:true});
+        linkSync(p,alias);
+        try {
+          assert.throws(()=>chooseDataRoot(f.root),/DATA_ROOT_CONFLICT/);
+          for(const name of [p,alias]){
+            const linked=fs.lstatSync(name,{bigint:true});
+            assert.equal(linked.dev,original.dev);assert.equal(linked.ino,original.ino);
+            assert.equal(linked.nlink,2n);assert.equal(linked.size,original.size);
+          }
+        } finally { fs.unlinkSync(alias); }
+        assert.deepEqual(readFileSync(p),before);
       }
     }finally{rmSync(f.root,{recursive:true,force:true});}
   });

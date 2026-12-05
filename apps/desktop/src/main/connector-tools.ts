@@ -19,6 +19,7 @@ import {
   PLUGIN_CONNECTOR_IDS,
   isPluginConnectorDeferred,
   isPluginConnectorId,
+  isWorkspaceConnector,
   pluginConnector,
   pluginLocalTool,
   pluginModelTool,
@@ -184,9 +185,9 @@ function publicState(
     kind: s.kind,
     category: s.category,
     status: s.status,
-    ...(s.accountLabel !== undefined ? { account: s.accountLabel } : {}),
+    ...(!isWorkspaceConnector(id) && s.accountLabel !== undefined ? { account: s.accountLabel } : {}),
     tools: {
-      read: d.modelTools.filter((t) => t.readOnly).map((t) => t.name),
+      read: isWorkspaceConnector(id) ? [] : d.modelTools.filter((t) => t.readOnly).map((t) => t.name),
       write: [...s.writeTools],
       local: [...s.localTools],
     },
@@ -288,6 +289,7 @@ export function buildConnectorTools(deps: {
             throw new Error('PLUGIN_DEFERRED');
           const tool = pluginModelTool(parsed.connector, parsed.tool);
           if (!tool.readOnly) throw new Error('PLUGIN_WRITE_REQUIRES_APPROVAL');
+          if (isWorkspaceConnector(parsed.connector)) throw new Error('PLUGIN_READ_IN_LOCAL_WORKSPACE_VIEW');
           const { data, truncated } = await deps.host.readTool(
             parsed.connector,
             parsed.tool,
@@ -566,6 +568,7 @@ export function createConnectorReadAccess(
       }
       if (isPluginConnectorDeferred(connector))
         throw new Error('PLUGIN_DEFERRED');
+      if (isWorkspaceConnector(connector)) throw new Error('PLUGIN_READ_IN_LOCAL_WORKSPACE_VIEW');
       const mt = pluginModelTool(connector, tool);
       if (!mt.readOnly) throw new Error('PLUGIN_WRITE_REQUIRES_APPROVAL');
       return host.readTool(connector, tool, inner);

@@ -50,7 +50,7 @@ function manager(over: {
     emit: () => {
       emitted += 1;
     },
-    ...(over.env !== undefined ? { env: over.env } : {}),
+    env: over.env ?? {},
     pollMinIntervalMs: 0,
   });
   return { m, calls, opened, tokens, get emitted() { return emitted; } };
@@ -136,6 +136,16 @@ describe('plugin device-authorization connect', () => {
     const info = m.info('github');
     assert.equal(info.state, 'failed');
     assert.match(info.error ?? '', /ACCESS_DENIED/);
+  });
+
+  it('discards unknown provider errors during activation and polling', async () => {
+    const rejected = { error: 'SYNTHETIC_PRIVATE_PROVIDER_MESSAGE', error_description: 'synthetic@example.invalid' };
+    const start = manager({ handler: () => json(rejected, 400) });
+    await assert.rejects(start.m.start('github'), { message: 'PLUGIN_DEVICE_PROVIDER_ERROR' });
+    const poll = manager({ handler: url => url.endsWith('/device/code') ? json(DEVICE) : json(rejected) });
+    await poll.m.start('github');
+    await settle(poll.m, 'github');
+    assert.equal(poll.m.info('github').error, 'PLUGIN_DEVICE_PROVIDER_ERROR');
   });
 
   it('rejects a verification URI outside the connector hosts', async () => {

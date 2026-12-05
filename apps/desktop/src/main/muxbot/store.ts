@@ -1516,10 +1516,11 @@ export class MuxBotStore {
         );
         if (live) return live;
       }
-      data.jobs.push(job);
+      const created: MuxBotJob = { ...job, workspaceReadPolicyVersion: 1 };
+      data.jobs.push(created);
       this.appendEvent(data, job.projectId, 'job', 'info', { action: 'created', objective: job.objective.slice(0, 200) }, { jobId: job.id });
       this.retainJobs(data, job.projectId);
-      return job;
+      return created;
     });
   }
 

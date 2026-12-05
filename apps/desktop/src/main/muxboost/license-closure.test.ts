@@ -54,7 +54,9 @@ describe('beta.12 permissive-only license closure', () => {
   it('claims no permissive-only isomorphic-git closure in the notices', () => {
     const notices = readFileSync(resolve('THIRD_PARTY_NOTICES.md'), 'utf8');
     assert.equal(/isomorphic-git 1\.42\.2 \(MIT\)/.test(notices), false);
-    assert.match(notices, /Removed in beta\.12: isomorphic-git/);
+    const historicalPath = 'apps/desktop/assets/legal/muxcode/THIRD_PARTY_NOTICES.md';
+    assert.ok(notices.includes('](' + historicalPath + ')'));
+    assert.match(readFileSync(resolve(historicalPath), 'utf8'), /Removed in beta\.12: isomorphic-git/);
   });
   it('ships no LGPL marker in the built main bundle once built', () => {
     const bundle = join(ROOT, 'dist', 'main', 'index.js');

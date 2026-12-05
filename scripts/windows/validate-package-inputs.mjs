@@ -7,6 +7,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalPath, checkedPath, loadPackagePolicy, walkChecked, resourceEntryWithContent, validateResourceInputs, PROVIDER_DELIVERY_PATH, MAX_DELIVERY_BYTES } from './package-input-policy.mjs';
 import { validateNupkgPayload } from './nupkg-payload.mjs';
+import { requireWorkspaceReleaseApproval } from './workspace-release-approval.mjs';
+import { validateDesktopMember } from './native-google-package.mjs';
+import { desktopParameterApproval, googleProductionClient } from '../../apps/desktop/src/main/plugins/desktop-native-approval.ts';
 const require=createRequire(import.meta.url);
 
 export function archiveEntries(header) {
@@ -98,7 +101,7 @@ export async function boundedDeliveryContent(stream, declaredSize) {
     stream.on('data',data);
   });
 }
-export async function validatePackagedInputs(appDir,nupkg='') {
+export async function validatePackagedInputs(appDir,nupkg='',stage='release') {
   const asar=require('@electron/asar'),archive=checkedPath(appDir,'resources/app.asar');
   const entries=archiveEntries(asar.getRawHeader(archive).header);
   // Validate all structural paths/links before extracting the one small manifest.
@@ -106,7 +109,9 @@ export async function validatePackagedInputs(appDir,nupkg='') {
   if(!chunksEntry||asar.statFile(archive,'dist/renderer-chunks.json',false).size>65536)throw Error('PACKAGE_INPUT: renderer manifest missing/oversized');
   const chunks=JSON.parse(asar.extractFile(archive,'dist/renderer-chunks.json',false).toString('utf8'));
   const policy=loadPackagePolicy({chunks});
-  policy.assertEntries(entries);
+  const standard=await validateDesktopMember(asar,archive,entries,desktopParameterApproval,googleProductionClient);
+  policy.assertEntries(standard);
+  await requireWorkspaceReleaseApproval(archive,require('../../apps/desktop/package.json').version);
   for(const name of ['LICENSE.md','NOTICE.md','source-provenance.json'])
     if(!entries.some(e=>e.kind==='file'&&e.path==='assets/legal/elkjs/'+name))throw Error('PACKAGE_INPUT: required elkjs notice missing');
   for(const name of ['LICENSE','LICENSE-MIT-HISTORICAL','NOTICE','TRADEMARKS.md','THIRD_PARTY_NOTICES.md'])
@@ -123,12 +128,12 @@ export async function validatePackagedInputs(appDir,nupkg='') {
   const seen=new Set();for(const e of loose){const k=e.path.toLowerCase();if(seen.has(k))throw Error('PACKAGE_INPUT: installed case alias');seen.add(k);}
   if(nupkg) {
     const archiveCheck=installedEntryPolicy(policy,unpacked,{squirrel:true,squirrelPackage:true});
-    await validateNupkgPayload(appDir,nupkg,loose,nupkgEntryPolicy(archiveCheck));
+    await validateNupkgPayload(appDir,nupkg,loose,nupkgEntryPolicy(archiveCheck),stage);
   }
   return {status:'PACKAGE_INPUT_POLICY_PASS',asarEntries:entries.length,looseEntries:loose.length,rightsAndInstalledAcceptance:'NOT_ATTESTED'};
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  try {if(!process.argv[2])throw Error('Expected packaged app directory');console.log(JSON.stringify(await validatePackagedInputs(process.argv[2],process.argv[3])));}
+  try {if(!process.argv[2])throw Error('Expected packaged app directory');console.log(JSON.stringify(await validatePackagedInputs(process.argv[2],process.argv[3],process.argv[4])));}
   catch(e){console.error(e.message);process.exitCode=1;}
 }

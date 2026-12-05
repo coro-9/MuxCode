@@ -1,3 +1,5 @@
+import { packagedDesktopParameter } from './plugins/desktop-native.js';
+import { publisherOAuth } from './plugins/registration.js';
 import { registerAutomaticUpdateIpc } from "./app-update-ipc.js";
 import { createPublisherInstalledUpdateControllerAsync, type WindowsInstalledUpdateProvisioning } from './installed-update-runtime.js';
 import { createAutomaticUpdateDriver, type AutomaticUpdateDriver } from './update-auto.js';
@@ -151,6 +153,9 @@ import { BUILT_IN_TRADING_POLICY } from '../shared/built-in-trading-policy.js';
 import type { MuxBotLocalPort } from './muxbot/invoker.js';
 import { PersonalStore, PERSONAL_BLANK, type PersonalData } from './personal/store.js';
 import { PersonalAgentRuntime } from './personal/runtime.js';
+import { createWorkspaceViewer } from './plugins/workspace-viewer.js';
+import { isWorkspaceConnector } from '@muse-code-desktop/shared-contracts';
+import { personalWorkspaceMail } from './plugins/workspace-policy.js';
 import { createPersonalMailReader } from './personal/mail.js';
 import { createPersonalWebTools } from './personal/web.js';
 import { createPersonalLocalFiles } from './personal/local-files.js';
@@ -740,8 +745,8 @@ function startApp(): void {
       const jevSavingsProvider = (): JevSavingsProvider => jevProvider;
       // Release-support facts: read once from reviewed build configuration
       // (apps/desktop/package.json `config`). Absent → honest unconfigured.
-      const releaseFacts = inspectReleaseFacts(
-        JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')));
+      const appManifest = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'));
+      const releaseFacts = inspectReleaseFacts(appManifest);
       const ipcApi = registerIpcHandlers(
         guardedIpc,
         dialog,
@@ -831,7 +836,9 @@ function startApp(): void {
         undefined,
         (url) => shell.openExternal(url),
         undefined,
-        { isPackaged: app.isPackaged },
+        { isPackaged: app.isPackaged, publisherClients: publisherOAuth(appManifest.config?.publisherOAuth),
+          googleWorkspaceAccess: appManifest.config?.googleWorkspaceAccess,
+          desktopParameter: packagedDesktopParameter(app.isPackaged, app.getAppPath(), appManifest.version, appManifest.config?.publisherOAuth?.googleDesktopClientId) },
       );
       // Only unpackaged DEV builds expose developer provider setup. MAIN's
       // IPC gate rejects those manual controls in packaged customer builds.
@@ -840,6 +847,11 @@ function startApp(): void {
       });
       registerPluginIpc(guardedIpc, pluginStore, validSender, {
         setup: pluginSetup,
+        workspaceView: createWorkspaceViewer(pluginStore, async options => {
+          const parent = mainWindow;
+          if (!parent || parent.isDestroyed() || !parent.isVisible()) throw Error('PLUGIN_VIEW_UNAVAILABLE');
+          return (await dialog.showMessageBox(parent, options)).response;
+        }, () => mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.isFocused()),
         openExternal: (url) => shell.openExternal(url),
       });
       const muxBoost = registerMuxBoost(guardedIpc, {
@@ -863,7 +875,7 @@ function startApp(): void {
             const messages = conversation?.messages ?? [];
             const userIndex = messages.findIndex(m => m.id === request.userMessageId && m.role === 'user');
             const assistantIndex = messages.findIndex(m => m.id === request.assistantMessageId && m.role === 'assistant' && m.state === 'completed');
-            if (userIndex < 0 || assistantIndex <= userIndex || messages.slice(userIndex + 1, assistantIndex).some(m => m.role === 'user')) throw new Error('VISIBLE_TURN_NOT_COMPLETED');
+            if (userIndex < 0 || assistantIndex <= userIndex || messages[userIndex].localOnlyHistory || messages[assistantIndex].localOnlyHistory || messages.slice(userIndex + 1, assistantIndex).some(m => m.role === 'user')) throw new Error('VISIBLE_TURN_NOT_COMPLETED');
             return {projectId:request.projectId,conversationId:request.conversationId,user:{id:request.userMessageId,text:messages[userIndex].text},assistant:{id:request.assistantMessageId,text:messages[assistantIndex].text}};
           },
         emit: event => {
@@ -1046,7 +1058,8 @@ function startApp(): void {
         builtInTradingPolicy: BUILT_IN_TRADING_POLICY,
         resolveReportContext: (botId,ref) => studioReports.studioReportContext({botId,messageId:ref.messageId,expected:ref}),
         capabilities: {
-          mail: createPersonalMailReader(pluginStore),
+          googleLocalView: true,
+          mail: personalWorkspaceMail(createPersonalMailReader(pluginStore)),
           web: createPersonalWebTools({}),
           files: createPersonalLocalFiles({
             roots: () => personalStore.config().files.roots,
@@ -1056,7 +1069,7 @@ function startApp(): void {
           connectors: {
             status: async (connectorId: string) => {
               const s = (await pluginStore.list()).find((x) => x.id === connectorId);
-              return { connected: s !== undefined && (s.status === 'connected' || s.status === 'ready'), account: s?.accountLabel ?? null };
+              return { connected: s !== undefined && (s.status === 'connected' || s.status === 'ready'), account: isWorkspaceConnector(connectorId) ? null : s?.accountLabel ?? null };
             },
             readTool: (connectorId: string, tool: string, args: Record<string, unknown>) => pluginStore.readTool(connectorId, tool, args),
             // Personal approval IS the authority for the mutation — stage +

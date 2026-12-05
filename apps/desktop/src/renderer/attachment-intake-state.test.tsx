@@ -41,7 +41,7 @@ test('materializing files stay visible through deferred staging; interrupted A h
   const observed = () => state;
   function Probe({ owner }: { owner: string }) {
     state = useDraftAttachmentHandoff<FileInput>(owner);
-    return <><p>{owner === 'B' ? 'B new draft' : 'A original draft'}</p><DraftAttachmentHandoffTray handoff={state.visible} label="Pending files" removeLabel="Remove" rtl={false} onRetry={() => {}} /></>;
+    return <><p>{owner === 'B' ? 'B new draft' : 'A original draft'}</p><DraftAttachmentHandoffTray handoff={state.visible} label="Pending files" removeLabel="Remove" rtl={false} onRetry={() => {}} onRemove={(token, file) => { void context.extracted.removePendingDraftFile(owner, token, file); }} /></>;
   }
   // Execute Shell's actual staging and retry functions against delayed native replies.
   const ts = createRequire(`${process.cwd()}/package.json`)('typescript') as typeof import('typescript');
@@ -49,23 +49,31 @@ test('materializing files stay visible through deferred staging; interrupted A h
   const source = readFileSync(sourcePath, 'utf8');
   const ast = ts.createSourceFile(sourcePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const functions: string[] = [];
-  const visit = (node: import('typescript').Node) => { if (ts.isFunctionDeclaration(node) && ['stageDraftFiles', 'retryDraftFiles'].includes(node.name?.text ?? '')) functions.push(node.getText(ast)); ts.forEachChild(node, visit); };
-  visit(ast); assert.equal(functions.length, 2);
-  const compiled = ts.transpileModule(`${functions.join('\n')}\nglobalThis.extracted={retryDraftFiles};`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
+  const visit = (node: import('typescript').Node) => { if (ts.isFunctionDeclaration(node) && ['stageDraftFiles', 'retryDraftFiles', 'removePendingDraftFile', 'submitComposer'].includes(node.name?.text ?? '')) functions.push(node.getText(ast)); ts.forEachChild(node, visit); };
+  visit(ast); assert.equal(functions.length, 4);
+  const compiled = ts.transpileModule(`${functions.join('\n')}\nglobalThis.extracted={retryDraftFiles,removePendingDraftFile,submitComposer};`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   const files: FileInput[] = [{ name: 'report.pdf', path: 'A/report.pdf' }, { name: 'memo.docx', path: 'A/memo.docx' }];
   const registered: string[] = [], staged: string[] = [], replies: ((value: AttachmentDescriptor) => void)[] = [];
+  const sent: {owner:string; text:string; files:string[]}[] = [];
   let selection = 'A', epoch = 1, newerDraft: any = { intakeId: 'draft-B', committedId: undefined, text: 'B new draft' };
   const descriptor = (index: number): AttachmentDescriptor => ({ id: `file-${index}`, ownerId: 'A', displayName: files[index].name, byteCount: 21 + index, charCount: 0, sha256: `exact-hash-${index}`, createdAt: 'fixture' });
   const context = {
     get draftHandoffs() { return observed(); },
     selectionContext: { current: { convId: 'A' } }, attachmentContextKey: { current: 'A:1' }, attachmentContext: { current: Promise.resolve(null) },
     api: () => ({ conversationWriteEpoch: (id: string) => selection === id ? epoch : undefined,
-      stageFileAttachment: async (_id: string, path: string) => { staged.push(path); return new Promise<AttachmentDescriptor>(done => replies.push(done)); },
+      stageFileAttachment: async (_id: string, path: string) => { if (path.endsWith('folder')) throw Error('ATTACH_DIR'); staged.push(path); return new Promise<AttachmentDescriptor>(done => replies.push(done)); },
       updateConversation: async (_id: string, patch: { attachments: string[] }, captured: number) => { assert.equal(selection, 'A'); assert.equal(captured, epoch); registered.splice(0, registered.length, ...patch.attachments); return patch; },
     }),
     chipIds: () => [...registered], upsertConversation: () => {}, setDescriptors: () => {}, t: en,
     setDraftChat: (update: (previous: any) => any) => { newerDraft = update(newerDraft); },
-    extracted: undefined as unknown as { retryDraftFiles(id: string): Promise<void> },
+    convId: 'A', commandBusy: { current:false }, isLocal:false, setModelErrors: () => {},
+    draftsRef: {current:{A:'Summarize these files'}},
+    send: async (text:string) => { sent.push({owner:selection, text, files:[...registered]}); },
+    extracted: undefined as unknown as {
+      retryDraftFiles(id: string): Promise<void>;
+      removePendingDraftFile(id:string, token:string, file:FileInput): Promise<void>;
+      submitComposer(): Promise<void>;
+    },
   };
   createContext(context); runInContext(compiled, context);
   const names = () => Array.from(document.querySelectorAll('.draft-file-info > span'), node => node.textContent);
@@ -96,6 +104,24 @@ test('materializing files stay visible through deferred staging; interrupted A h
     assert.equal(observed().visible, null, 'only the fully registered handoff gives way to normal chips');
     assert.equal(newerDraft.text, 'B new draft');
     assert.equal(newerDraft.intakeId, 'draft-B', 'A completion cannot clear a newer ephemeral draft');
+
+    const bad = { name: 'folder', path: 'A/folder' };
+    registered.splice(0);
+    await d.tick(() => { state.begin('A','retry-A',[bad]); state.fail('A','retry-A','initial preparation failed'); });
+    await context.extracted.retryDraftFiles('A'); await d.tick();
+    const remove = document.querySelector<HTMLButtonElement>('button[aria-label="Remove folder"]')!;
+    assert.equal(remove.disabled, false);
+    await context.extracted.submitComposer();
+    assert.equal(sent.length, 0);
+    await d.tick(() => remove.click());
+    assert.equal(observed().get('A'), undefined, 'removing the last rejected input releases the send gate');
+    assert.equal(newerDraft.intakeId, 'draft-B');
+    // Stage a valid replacement through the same callback and submit from A.
+    await d.tick(() => { state.begin('A','replacement-A',[files[0]]); state.fail('A','replacement-A','retry'); });
+    await d.tick(() => { pending = context.extracted.retryDraftFiles('A'); });
+    await d.tick(() => replies.at(-1)!(descriptor(0))); await pending; await d.tick();
+    await context.extracted.submitComposer();
+    assert.deepEqual(sent, [{owner:'A',text:'Summarize these files',files:['file-0']}]);
   } finally { d.close(); }
 });
 
@@ -237,6 +263,40 @@ function composerProps(chips: unknown[]): any {
     onPickerToggle: noop, onPickerOpenProvider: noop, onPickerSelect: noop, onPickerFavorite: noop, onPickerConnections: noop, onPickerRetry: noop, onPermToggle: noop, onPermChange: noop, onSkillToggle: noop, onSkillQuery: noop, onSkillSelect: noop, onSkillClose: noop, onManageSkills: noop, onConfirmFull: noop, onCancelFull: noop, onDismissSendKeyHint: noop,
     modelAnchorRef: { current: null }, permAnchorRef: { current: null }, skillAnchorRef: { current: null } };
 }
+test('folder drops preserve the draft, require a separate project action, and allow the next ordinary file', async () => {
+  const d = await fixture();
+  let opened = 0, folders = 0;
+  const staged: string[] = [];
+  function Probe() {
+    const [error, setError] = React.useState<string | null>(null);
+    return <Composer {...composerProps([])} draft="Keep this draft" chipError={error}
+      onFolderDrop={() => { folders++; setError(en.folderAttachmentHint); }}
+      onOpenFolder={() => { opened++; }}
+      onDropFiles={(files: File[]) => { staged.push(...files.map(f=>f.name)); }}/>;
+  }
+  function drop(isDirectory:boolean) {
+    const event = new d.dom.window.Event('drop', {bubbles:true,cancelable:true});
+    Object.defineProperty(event, 'dataTransfer', {value:{
+      items:[{webkitGetAsEntry:()=>({isDirectory})}], files:[new d.dom.window.File(['hello'],'normal.txt')],
+    }});
+    document.querySelector('form')!.dispatchEvent(event);
+    assert.equal(event.defaultPrevented,true);
+  }
+  try {
+    await d.render(<Probe/>);
+    await d.tick(() => drop(true));
+    assert.deepEqual(staged, []);
+    assert.equal(folders,1); assert.equal(opened,0);
+    assert.equal(document.querySelector('textarea')!.value,'Keep this draft');
+    const project = document.querySelector<HTMLButtonElement>('.attachment-notice button')!;
+    assert.equal(project.textContent,en.menuOpenProject);
+    await d.tick(() => project.click());
+    assert.equal(opened,1);
+    await d.tick(() => drop(false));
+    assert.deepEqual(staged,['normal.txt']);
+  } finally { d.close(); }
+});
+
 test('composer hides a loading file honestly and never reopens a preview after switching away and back', async () => {
   const d = await fixture();
   const file: AttachmentDescriptor = { id: 'file-A', ownerId: 'A', displayName: 'report.txt', kind: 'text', mediaType: 'text/plain', status: 'ready', delivery: 'text-inline', byteCount: 5, charCount: 5, sha256: '0'.repeat(64), createdAt: 'fixture' };

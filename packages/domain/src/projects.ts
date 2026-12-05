@@ -20,6 +20,8 @@ export const MAX_MESSAGE_CHARS = 20_000;
 export const MAX_DRAFT_CHARS = 100_000;
 
 export interface ChatMessage {
+  /** Local display only. 1.0.2 shared-provider text lacks connector provenance. */
+  readonly localOnlyHistory?: 'legacy';
   readonly attachmentReceipts?:readonly MessageAttachmentReceipt[];
   readonly reasoningReceipt?:ReasoningReceipt;
   readonly responseOrigin?: ResponseOrigin;
@@ -132,6 +134,7 @@ export function cleanApprovalMode(v: unknown): ConversationApprovalMode | undefi
 }
 
 export interface ConversationEntry {
+  readonly legacyContext?: true;
   readonly reasoning?:ScopedReasoningSelection;
   readonly localBackend?: { readonly kind: 'muxboost-local'; readonly modelId: 'high'; readonly threadId: string };
   /** Local response feedback; transcript saves do not overwrite this map. */
@@ -161,6 +164,7 @@ export interface ConversationEntry {
 }
 
 export interface ProjectRegistry {
+  readonly providerContextVersion?: 1;
   readonly version: 1;
   readonly projects: readonly ProjectEntry[];
   readonly conversations: readonly ConversationEntry[];
@@ -169,7 +173,7 @@ export interface ProjectRegistry {
 }
 
 export function blankRegistry(): ProjectRegistry {
-  return { version: 1, projects: [], conversations: [], drafts: {} };
+  return { version: 1, providerContextVersion: 1, projects: [], conversations: [], drafts: {} };
 }
 
 function now(): string {
@@ -210,6 +214,7 @@ function cleanMessage(m: unknown): ChatMessage | null {
   if (role === null || text === null) return null;
   return {
     role,
+    ...(r.localOnlyHistory === 'legacy' ? {localOnlyHistory: 'legacy' as const} : {}),
     id: cleanString(r.id, 256) ?? undefined,
     work: sanitizeOwnedTools(r.work),
     attachmentReceipts:role==='user'||role==='assistant'?receipts:undefined,
@@ -284,6 +289,7 @@ function cleanConversation(c: unknown, projectIds: ReadonlySet<string>): Convers
     // Same rule for approvalMode: absent stays absent on the wire.
     ...(approvalMode !== undefined ? { approvalMode } : null),
     ...(cleanReasoning(r.reasoning) ? {reasoning:cleanReasoning(r.reasoning)} : {}),
+    ...(r.legacyContext === true ? {legacyContext: true as const} : {}),
     hostSessionId: cleanString(r.hostSessionId, 128) ?? undefined,
     metaResume: cleanMetaResume(r.metaResume),
     provider: r.provider === undefined ? undefined : (typeof r.provider === 'object' && r.provider !== null && !Array.isArray(r.provider) ? r.provider as Readonly<Record<string,unknown>> : {invalid:true}),
@@ -330,7 +336,7 @@ export function validateRegistry(raw: unknown): ProjectRegistry {
       if (uniqueConversations.some(c => c.id === id) && typeof rev === 'number' && Number.isSafeInteger(rev) && rev >= 0) draftRevisions[id] = rev;
     }
   }
-  return { version: 1, projects: uniqueProjects, conversations: uniqueConversations, drafts, draftRevisions };
+  return { version: 1, ...(r.providerContextVersion === 1 ? {providerContextVersion: 1 as const} : {}), projects: uniqueProjects, conversations: uniqueConversations, drafts, draftRevisions };
 }
 
 /**
@@ -341,7 +347,7 @@ export function validateRegistry(raw: unknown): ProjectRegistry {
  * nothing new.
  */
 export function isEmptyConversationRow(c: ConversationEntry): boolean {
-  if (c.provider !== undefined || c.hostSessionId !== undefined || c.localBackend !== undefined) {
+  if (c.legacyContext || c.provider !== undefined || c.hostSessionId !== undefined || c.localBackend !== undefined) {
     return false;
   }
   if (c.attachments.length > 0) {

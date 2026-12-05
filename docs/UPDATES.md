@@ -1,6 +1,6 @@
 # Windows updates and publisher trust
 
-MuxCode 1.0.2 is the first Public Beta for Windows x64. The update feed uses tag `v1.0.2` and GitHub's Latest release selection. [Official releases](https://github.com/coro-9/MuxCode/releases)
+MuxCode checks the official repository’s latest stable release for Windows x64. Each version has a tag such as `v1.0.2`. [Official releases](https://github.com/coro-9/MuxCode/releases)
 
 ## Installing for the first time
 
@@ -12,9 +12,13 @@ Setup installs the app and shortcuts under your Windows account and checks the s
 
 ## How policy renewal works
 
-The Windows policy task checks daily for the next root-signed policy revision at the official repository. The protected service verifies and activates a valid successor. This runs under the authorization granted during Setup. The desktop application checks for an app update once on normal startup.
+The Windows policy task checks daily for the next root-signed policy revision at the official repository. It stages a valid successor for the protected service. The service activates that revision when the enrolled app next requests a protected update observation. This runs under the authorization granted during Setup. The desktop application checks for an app update once on normal startup.
 
 A computer that misses a required successor’s entire validity window can no longer advance automatically through that revision. Leave the existing installation and update data in place and [contact support](../SUPPORT.md).
+
+On an enrolled 1.0.2 installation, a signed release statement lasts up to 24 hours. If an update is ready, close MuxCode normally while the statement is current. The protected updater checks the time again at handoff. If the statement expires after staging, 1.0.2 retains the accepted version and statement digest. A different statement for the same version cannot replace that record. The next eligible higher release can advance it.
+
+Updating the desktop app preserves the protected Windows service installed during enrollment. An installation that upgrades from 1.0.2 therefore continues to enforce the same signed time limits on future updates. Your installed app can start after a release statement expires. The publisher must provide a current statement for the next automatic upgrade and for protected enrollment on a new installation.
 
 ## How a protected update proceeds
 

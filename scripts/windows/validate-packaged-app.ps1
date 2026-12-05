@@ -8,7 +8,8 @@
 # as a command name. Keep this order.
 param(
   [Parameter(Mandatory = $true)][string]$AppDir,
-  [string]$NupkgPath = ''
+  [string]$NupkgPath = '',
+  [switch]$RawMakerOutput
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -30,7 +31,9 @@ $asarBytes = (Get-Item "$asar").Length
 if ($asarBytes -lt 100000) { Fail 'resources/app.asar suspiciously small, payload missing?' }
 # REL-004: one policy checks all ASAR, unpacked, loose extra-resource and
 # nupkg paths. It rejects links/aliases without following owner directories.
-& node (Join-Path $PSScriptRoot 'validate-package-inputs.mjs') $AppDir $NupkgPath
+$policyArgs=@($AppDir)
+if($NupkgPath){$policyArgs+=@($NupkgPath);if($RawMakerOutput){$policyArgs+=@('maker')}}
+& node (Join-Path $PSScriptRoot 'validate-package-inputs.mjs') @policyArgs
 if ($LASTEXITCODE -ne 0) { Fail 'Whole-package input policy failed; see PACKAGE_INPUT diagnostic' }
 $sentinels = @('resources.pak', 'snapshot_blob.bin')
 foreach ($sentinel in $sentinels) {

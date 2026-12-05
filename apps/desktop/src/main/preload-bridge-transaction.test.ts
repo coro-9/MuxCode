@@ -135,15 +135,15 @@ test('actual exposed preload bridge keeps only current-epoch settled scope and r
     harness.invoke = async (channel: string, ...args: unknown[]) => {
       if (channel === 'conv:add') { harness.epoch = 'created-epoch'; return { id: 'created-chat', projectId: 'p' }; }
       if (channel === 'attach:commitDraft') {
-        assert.deepEqual(args, ['created-chat', draftScope.token]);
+        assert.deepEqual(args, ['created-chat', draftScope.token, ['draft-file']]);
         return ['draft-file'];
       }
       return previousInvoke(channel, ...args);
     };
     await api.addConversation('p', undefined, '');
     await assert.rejects(api.readTextAttachment('draft-file'), /ATTACH_OWNER/);
-    assert.deepEqual(await api.commitDraftAttachments('created-chat'), ['draft-file']);
-    await assert.rejects(api.commitDraftAttachments('created-chat'), /ATTACH_OWNER/);
+    assert.deepEqual(await api.commitDraftAttachments('created-chat',['draft-file']), ['draft-file']);
+    await assert.rejects(api.commitDraftAttachments('created-chat',['draft-file']), /ATTACH_OWNER/);
     await assert.rejects(api.readTextAttachment('draft-file'), /ATTACH_OWNER/);
 
   } finally {

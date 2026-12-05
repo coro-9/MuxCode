@@ -152,6 +152,7 @@ export class StudioPersonalReports {
           if (p.studioReportReceipts[deliveryKey]) continue;
           const notice: Omit<StudioReportNotice, 'sentAt'> = {
             kind: 'studio-report', eventId, reportVersion: version, deliveryKey, routeId: route.routeId,
+            ...(job.workspaceReadPolicyVersion === 1 ? {workspaceReadPolicyVersion: 1 as const} : {}),
             projectId: report.projectId, officeId: report.officeId, jobId: report.jobId,
             projectName: report.projectName, officeName: report.officeName,
             title: report.title, status: 'completed', sourceAt: report.sourceAt,
@@ -189,10 +190,11 @@ export class StudioPersonalReports {
         this.denyTrading();
       }
     }
-    const {notice,report}=await this.authorizedNotice(input);
+    const {notice,report}=await this.authorizedNotice(input, true);
     const projectSource=(snapshot:MuxBotData)=>{
       const job=snapshot.jobs.find(j=>j.id===notice.jobId&&j.projectId===notice.projectId&&j.state==='completed');
       if(!job||!snapshot.projects.some(p=>p.id===notice.projectId)||!snapshot.offices.some(o=>o.id===notice.officeId&&o.projectId===notice.projectId&&o.enabled))throw new PersonalValidationError('not-found','Report run is unavailable.');
+      if (job.workspaceReadPolicyVersion !== 1) throw new PersonalValidationError('permission', 'This earlier Studio report is available for local viewing. Its data sources cannot be verified for model use.');
       const digest=createHash('sha256').update(JSON.stringify([notice.projectId,notice.officeId,notice.jobId,notice.reportVersion,notice.routeId,report.provenance.stepIds]));
       const parts=report.provenance.stepIds.map(stepId=>{
         const step=job.route.find(s=>s.stepId===stepId&&s.officeId===notice.officeId);
@@ -211,7 +213,7 @@ export class StudioPersonalReports {
     const ref:StudioReportContextRef={messageId:input.messageId,projectId:notice.projectId,officeId:notice.officeId,jobId:notice.jobId,reportVersion:notice.reportVersion,routeId:notice.routeId,sourceHash};
     if(input.expected&&Object.keys(ref).some(k=>ref[k as keyof StudioReportContextRef]!==input.expected![k as keyof StudioReportContextRef]))throw new PersonalValidationError('permission','Selected report changed or its grant was revoked. Select it again.');
     // Recheck the current recipient/source generation after projection.
-    const latest=await this.authorizedNotice(input);
+    const latest=await this.authorizedNotice(input, true);
     if(latest.notice.routeId!==notice.routeId||latest.notice.reportVersion!==notice.reportVersion)throw new PersonalValidationError('permission','Report changed during retrieval.');
     if(projectSource(await this.deps.studio.committedSnapshot()).sourceHash!==sourceHash)throw new PersonalValidationError('permission','Report evidence changed during retrieval.');
     return {ref,title:report.projectName+' / '+report.officeName,text:full.slice(0,24000),truncated:full.length>24000||parts.some(p=>p.length>=24000),sourceAt:report.sourceAt};
@@ -233,7 +235,7 @@ export class StudioPersonalReports {
     return [...new Set(states)].join('; ');
   }
 
-  private async authorizedNotice(input: { botId: string; messageId: string }): Promise<{ notice: StudioReportNotice; report: StudioReportFetchResult }> {
+  private async authorizedNotice(input: { botId: string; messageId: string }, forModel = false): Promise<{ notice: StudioReportNotice; report: StudioReportFetchResult }> {
     const botId = pmId(input.botId, 'botId'); const messageId = pmId(input.messageId, 'messageId');
     const [p, s] = await Promise.all([this.deps.personal.committedSnapshot(), this.deps.studio.committedSnapshot()]);
     const bot = p.bots.find(b => b.id === botId);
@@ -246,6 +248,9 @@ export class StudioPersonalReports {
     const office = notice && s.offices.find(o => o.id === notice.officeId && o.projectId === notice.projectId && o.enabled);
     if (!bot?.enabled || bot.archivedAt !== null || msg?.role !== 'system' || notice?.kind !== 'studio-report' || route?.botId !== botId || route.routeId !== notice.routeId || !office)
       throw new PersonalValidationError('not-found', 'Studio report is unavailable.');
+    if (forModel && (msg.localOnlyHistory || notice.workspaceReadPolicyVersion !== 1 ||
+        !s.jobs.some(job => job.id === notice.jobId && job.projectId === notice.projectId && job.workspaceReadPolicyVersion === 1)))
+      throw new PersonalValidationError('permission', 'This earlier Studio report is available for local viewing. Its data sources cannot be verified for model use.');
     const report = await this.derive(notice.projectId, notice.officeId, notice.jobId);
     if (!report || reportVersion(report) !== notice.reportVersion) throw new PersonalValidationError('not-found', 'Studio report is no longer available.');
     const latest = await this.deps.personal.committedSnapshot();
@@ -253,6 +258,13 @@ export class StudioPersonalReports {
     const latestRoute = latest.studioRoutes.find(r => r.projectId === notice.projectId && r.officeId === notice.officeId);
     if (!latestBot?.enabled || latestBot.archivedAt !== null || latestRoute?.botId !== botId || latestRoute.routeId !== notice.routeId)
       throw new PersonalValidationError('not-found', 'Studio report is unavailable.');
+    if (forModel) {
+      const latestMessage = latest.conversations.find(c => c.botId === botId)?.messages.find(m => m.id === messageId);
+      if (latestMessage?.localOnlyHistory || latestMessage?.notice?.kind !== 'studio-report' ||
+          latestMessage.notice.workspaceReadPolicyVersion !== 1 || latestMessage.notice.jobId !== notice.jobId ||
+          latestMessage.notice.routeId !== notice.routeId || latestMessage.notice.reportVersion !== notice.reportVersion)
+        throw new PersonalValidationError('permission', 'Studio report access changed during retrieval.');
+    }
     return { notice, report };
   }
 

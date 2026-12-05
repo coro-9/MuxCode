@@ -53,8 +53,9 @@ test('F1 real startup registration accepts exactly four update operations withou
   const h = ingress(undefined,true);
   try {
     for (const name of channels) { assert.ok(Object.hasOwn(OPERATION_REGISTRY,name)); assert.ok(requireOperation(name)); assert.ok(h.handlers.has(name)); }
-    const s = await h.call('app-update:open'); assert.equal(s.state.state,'unconfigured');
-    assert.equal((await h.call('app-update:status',s.lease)).state,'unconfigured');
+    const s = await h.call('app-update:open');
+    assert.deepEqual(s.state,{state:'disabled', reason:'installed-security-capability-unconfigured'});
+    assert.deepEqual(await h.call('app-update:status',s.lease),s.state);
     assert.equal((await h.call('app-update:action',s.lease,{kind:'restart',token:'unearned',approved:true})).state,'blocked');
     await h.call('app-update:close',s.lease); assert.equal(h.reads(),0); assert.equal(h.f.requests.length,0);
   } finally { h.authority.close(); }

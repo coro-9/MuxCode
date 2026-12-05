@@ -22,6 +22,13 @@ async function page(bound: Binding, q: string, token?: string) {
   if (!data || typeof data !== 'object' || (data.messages !== undefined && !Array.isArray(data.messages))) throw new Error('MAIL_RESPONSE_INVALID');
   return { ids: [...new Set((data.messages ?? []).map(m => str(m.id, 128)).filter(Boolean))], next: str(data.nextPageToken), truncated: result.truncated };
 }
+export async function readGmailMessage(bound: Binding, id: string, readBody: boolean): Promise<PersonalMailMessage> {
+  const res = await bound.read(readBody ? 'message_body_read' : 'message_read', { id });
+  const msg = res.data as { id?: string; snippet?: string; labelIds?: string[]; payload?: { headers?: unknown } };
+  if (!msg || typeof msg !== 'object' || !msg.payload || msg.id && msg.id !== id) throw new Error('MAIL_RESPONSE_INVALID');
+  const body = readBody ? await readGmailBody(msg.payload, async attachmentId => (await bound.read('message_body_part', { id, attachmentId })).data) : undefined;
+  return { id, subject: header(msg.payload.headers, 'Subject'), from: header(msg.payload.headers, 'From'), date: header(msg.payload.headers, 'Date'), snippet: str(msg.snippet, 300), isRead: Array.isArray(msg.labelIds) ? !msg.labelIds.includes('UNREAD') : undefined, ...(body ? { body } : {}) };
+}
 async function gmail(bound: Binding, q: string, hints: PersonalMailHints | undefined, limit: number, check: () => Promise<void>) {
   if (hints?.countOnly) {
     const ids = new Set<string>(), tokens = new Set<string>();
@@ -43,11 +50,7 @@ async function gmail(bound: Binding, q: string, hints: PersonalMailHints | undef
   const messages: PersonalMailMessage[] = [];
   for (const id of p.ids.slice(0, cap)) {
     await check();
-    const res = await bound.read(hints?.readBody ? 'message_body_read' : 'message_read', { id });
-    const msg = res.data as { id?: string; snippet?: string; labelIds?: string[]; payload?: { headers?: unknown } };
-    if (!msg || typeof msg !== 'object' || !msg.payload || msg.id && msg.id !== id) throw new Error('MAIL_RESPONSE_INVALID');
-    const body = hints?.readBody ? await readGmailBody(msg.payload, async attachmentId => (await bound.read('message_body_part', { id, attachmentId })).data) : undefined;
-    messages.push({ id, subject: header(msg.payload.headers, 'Subject'), from: header(msg.payload.headers, 'From'), date: header(msg.payload.headers, 'Date'), snippet: str(msg.snippet, 300), isRead: Array.isArray(msg.labelIds) ? !msg.labelIds.includes('UNREAD') : undefined, ...(body ? { body } : {}) });
+    messages.push(await readGmailMessage(bound, id, hints?.readBody === true));
   }
   return { messages, truncated: p.truncated || !!p.next || p.ids.length > cap };
 }

@@ -193,6 +193,7 @@ export class WhatsAppChannel {
     const turn = data.turns.find((t) => t.id === turnId);
     const conv = data.conversations.find((c) => c.botId === botId);
     const assistant = conv?.messages.find((x) => x.turnId === turnId && x.role === 'assistant');
+    if (turn?.localOnlyHistory || assistant?.localOnlyHistory) return;
     if (assistant !== undefined && assistant.text.trim().length > 0) {
       await this.deps.store.markDelivery(botId, assistant.id, { channel: 'whatsapp', target: waId, state: 'pending' });
       await this.send(waId, assistant.text);

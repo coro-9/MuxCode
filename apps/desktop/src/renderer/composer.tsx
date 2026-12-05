@@ -692,7 +692,7 @@ export function Composer({ t, draft, sendReady, running, sendKey,
   skillsEnabled, skillsDisabledReason, skillProviders, onScopedSkillToggle, onScopedSkillSelect,
   localSkills, localSkillBusy, localSkillError, onLocalSkillToggle, onLocalSkillSelect,
   confirmFull, sendKeyHint,
-  onDraft, onSend, onStop, onPaste, onAttach, onDropFiles,
+  onDraft, onSend, onStop, onPaste, onAttach, onDropFiles, onFolderDrop, onOpenFolder,
   onChipRemove, onChipPreview, onStagedUndo, onChipErrorDismiss,
   onPasteInline, onPasteRetry, onFailedCopy, onFailedDiscard,
   onOversizedCopy, onOversizedDiscard,
@@ -764,6 +764,8 @@ export function Composer({ t, draft, sendReady, running, sendKey,
   onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   onAttach: () => void;
   onDropFiles: (files: readonly File[]) => void;
+  onFolderDrop: () => void;
+  onOpenFolder?: () => void;
   onChipRemove: (id: string) => void;
   onChipErrorDismiss?: () => void;
   onChipPreview: (id: string) => void;
@@ -824,7 +826,14 @@ export function Composer({ t, draft, sendReady, running, sendKey,
         if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
       }}
       onDrop={(e) => {
-        const files = Array.from(e.dataTransfer?.files ?? []);
+        // Chromium exposes dropped directories as File entries too. Folder
+        // access needs the native project picker before any contents are read.
+        if (Array.from(e.dataTransfer.items ?? []).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+          e.preventDefault();
+          onFolderDrop();
+          return;
+        }
+        const files = Array.from(e.dataTransfer.files);
         if (files.length === 0) return;
         e.preventDefault();
         onDropFiles(files);
@@ -890,7 +899,7 @@ export function Composer({ t, draft, sendReady, running, sendKey,
           <Button small variant="ghost" onClick={onStagedUndo}>{t.undo}</Button>
         </p>
       )}
-      {chipError !== null && <div role="alert" className="attachment-notice"><span>{chipError}</span>{onChipErrorDismiss&&<button type="button" onClick={onChipErrorDismiss} aria-label="Dismiss attachment notice">×</button>}</div>}
+      {chipError !== null && <div role="alert" className="attachment-notice"><span>{chipError}</span>{chipError === t.folderAttachmentHint && onOpenFolder && <Button small onClick={onOpenFolder}>{t.menuOpenProject}</Button>}{onChipErrorDismiss&&<button type="button" onClick={onChipErrorDismiss} aria-label="Dismiss attachment notice">×</button>}</div>}
       {failedPaste !== null && (
         <div className="paste-recovery" role="alert">
           <p><strong>{t.pasteFailed}</strong></p>

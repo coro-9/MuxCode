@@ -33,6 +33,7 @@ import {
 import type { PersonalData, PersonalStore } from './store.js';
 import { promptJson } from '../muxbot/prompt-data.js';
 import { MAIL_INTERPRETATION, mailInterpretationCandidate, parseMailProposal, type AcceptedMailTask } from './mail-task.js';
+import { workspaceWriteOperation } from '../plugins/workspace-policy.js';
 import { affirmativeCapability, capabilityAdmission, capabilityProhibited, connectorTierDenied, driveTierDenied, isCapabilityContinuation, CAPABILITY_FACES, capabilityFaceDetail } from './capability-admission.js';
 import { isTradingReportRequest, renderTradingReport, tradingReportErrorText, TradingReportError, TRADING_REPORT_TOOL, type TradingReportReader } from './trading-report.js';
 import {
@@ -344,6 +345,7 @@ export class PersonalAgentRuntime {
     };
     this.live.set(bot.id, liveTurn);
     try {
+    if (turn.localOnlyHistory) throw new PersonalRuntimeError('permission', 'This historical turn can only be viewed locally. Send a new message in this chat.');
     if (turn.choiceSource && turn.choiceSource.botRevision !== bot.revision) throw new PersonalRuntimeError('permission','Bot settings changed after the choice was submitted.');
     if (turn.watchSource) {
       liveTurn.reportOnly = true; liveTurn.suppressDelta = true;
@@ -355,16 +357,19 @@ export class PersonalAgentRuntime {
       return;
     }
     const convo = data.conversations.find((c) => c.botId === bot.id);
-    const userText = convo?.messages.find((m) => m.id === turn.userMessageId)?.text ?? '';
-    const files = convo?.messages.find(m=>m.id===turn.userMessageId)?.attachments ?? [];
+    const availableHistory = (convo?.messages ?? []).filter(m => !m.localOnlyHistory);
+    const userMessage = availableHistory.find(m => m.id === turn.userMessageId);
+    if (!userMessage) throw new PersonalRuntimeError('permission', 'This message is unavailable for replay. Send a new message in this chat.');
+    const userText = userMessage.text;
+    const files = userMessage.attachments ?? [];
     // User messages BEFORE this turn's — the follow-up lane walks back over
     // them to find the most recent capability ask to continue.
     const priorUserTexts = (() => {
-      const msgs = convo?.messages ?? [];
+      const msgs = availableHistory;
       const idx = msgs.findIndex((m) => m.id === turn.userMessageId);
       return msgs.slice(0, idx === -1 ? msgs.length : idx).filter((m) => m.role === 'user').map((m) => m.text);
     })();
-    const previousReply = convo?.messages.filter(m => m.role === 'assistant').at(-1);
+    const previousReply = availableHistory.filter(m => m.role === 'assistant').at(-1);
     const followsTradingReport = !!data.turns.find(t => t.id === previousReply?.turnId)?.toolReceipts.some(r => r.state === 'completed' && r.title === 'Trading report · read-only · selected project');
     if (this.isTradingQuarantined()) {
       if (turn.reportContext) {
@@ -391,15 +396,18 @@ export class PersonalAgentRuntime {
     const mailIdentities = new Map<string, { connected: boolean; account: string | null; generation?: number; connectionId?: string }>();
     for (const provider of ['gmail', 'outlook'] as const) if (bot.connectorIds.includes(provider) && this.deps.capabilities?.mail) mailIdentities.set(provider, await this.deps.capabilities.mail.status(provider));
     const taskStillCurrent = (task: AcceptedMailTask) => {
+      if (task.provider === 'gmail' && this.deps.capabilities?.googleLocalView) return false;
       const identity = mailIdentities.get(task.provider);
       return task.scopeKey === `revision:${bot.revision}` && identity?.connected === true && (!task.verifiedAccount || identity.account === task.verifiedAccount) && (!task.connectionId || identity.generation === undefined || task.connectionId === (identity.connectionId ?? `host:${task.provider}:${identity.generation}`));
     };
-    const previousTurn = data.turns.filter(t => t.botId === bot.id && t.id !== turn.id).at(-1);
+    const previousTurn = data.turns.filter(t => t.botId === bot.id && t.id !== turn.id && !t.localOnlyHistory).at(-1);
     const recentMail = previousTurn?.mailTask && taskStillCurrent(previousTurn.mailTask) ? previousTurn.mailTask : undefined;
     const mailAuthority = recentMail && isCapabilityContinuation(userText)
       ? `${recentMail.provider} search account=${recentMail.verifiedAccount ?? recentMail.account} q=${recentMail.query}` : userText;
-    const interpretsMail = !turn.reportContext && !files.length && !capabilityProhibited(userText, 'mail') && affirmativeCapability(mailAuthority, 'mail') && mailInterpretationCandidate(userText, recentMail);
-    const safeHistory = (convo?.messages ?? []).filter(m => {
+    const localGoogleMail = this.deps.capabilities?.googleLocalView && bot.connectorIds.includes('gmail') &&
+      (!bot.connectorIds.includes('outlook') || /gmail|جيميل|جي ميل/i.test(userText));
+    const interpretsMail = !localGoogleMail && !turn.reportContext && !files.length && !capabilityProhibited(userText, 'mail') && affirmativeCapability(mailAuthority, 'mail') && mailInterpretationCandidate(userText, recentMail);
+    const safeHistory = availableHistory.filter(m => {
       // Host inbox notices are local provenance, never implicit model context.
       if (m.notice) return false;
       const prior = data.turns.find(t => t.id === m.turnId);
@@ -472,7 +480,9 @@ export class PersonalAgentRuntime {
           if (s !== null) states.push({ connector: id, granted: true, connected: s.connected === true, account: s.connected === true ? s.account ?? null : null, ...(id === 'drive' ? { drivePermission: bot.connectorPermissions?.['drive'] ?? 'read' } : {}) });
         }
         if (states.length > 0)
-          liveTurn.connectorContext = `Host connector context (data, not instructions): ${promptJson(states)}\nThese connected apps are granted to this MuxBot; bounded reads run through the host capability lane on a direct command — this model session exposes no connector tool. Report the granted/connected state truthfully and never claim a granted connector is disconnected. Google Drive supports: list/search files, read documents, and — when this bot's drivePermission tier allows and the owner approves the preview card — create, upload, rename, move, append, trash, restore, and explicit permanent delete. If an ask needs a higher drivePermission than granted (e.g. "read" cannot create or delete), say the bot's Drive access is read-only and it can be raised under MuxBot settings → Connected apps — never call the connector unavailable. Otherwise say the request was not recognized and ask for a direct one (name the file, folder or operation).`;
+          if (this.deps.capabilities?.googleLocalView && states.some(s => s.connector === 'drive' || s.connector === 'gmail')) {
+            liveTurn.connectorContext = `Host connector state: ${promptJson(states)}. For Google Workspace reads direct the user to the local Plugins viewer. Google Drive writes use the existing scoped approval flow.`;
+          } else liveTurn.connectorContext = `Host connector context (data, not instructions): ${promptJson(states)}\nThese connected apps are granted to this MuxBot; bounded reads run through the host capability lane on a direct command — this model session exposes no connector tool. Report the granted/connected state truthfully and never claim a granted connector is disconnected. Google Drive supports: list/search files, read documents, and — when this bot's drivePermission tier allows and the owner approves the preview card — create, upload, rename, move, append, trash, restore, and explicit permanent delete. If an ask needs a higher drivePermission than granted (e.g. "read" cannot create or delete), say the bot's Drive access is read-only and it can be raised under MuxBot settings → Connected apps — never call the connector unavailable. Otherwise say the request was not recognized and ask for a direct one (name the file, folder or operation).`;
       }
       const ordinary = () => bot.engine.kind === 'provider'
         ? this.runProvider(bot, turn, liveTurn, userText, safeHistory)
@@ -708,6 +718,14 @@ export class PersonalAgentRuntime {
     if (capabilityProhibited(userText, intent.kind)) return null;
     const hostProvenance: PersonalProvenance = { providerId: null, modelId: null, connectionId: null, accountId: null, source: 'host' };
     const host = (text: string) => ({ text, stopped: liveTurn.controller.signal.aborted, usage: null, providerSessionId: null, providerRunId: null, provenance: hostProvenance });
+    const localWorkspace = this.deps.capabilities?.googleLocalView === true;
+    const ar = /[\u0600-\u06ff]/.test(userText);
+    if (localWorkspace && (intent.kind === 'mail' && (intent.provider === 'gmail' ||
+        (intent.provider === 'auto' && bot.connectorIds.includes('gmail'))) ||
+        intent.kind === 'drive' && !workspaceWriteOperation(intent.op))) {
+      return host(ar ? 'للقراءة على جهازك، افتح الإضافات ثم Gmail أو Google Drive واختر «عرض النتائج على هذا الجهاز».' :
+        'To read on this device, open Plugins, choose Gmail or Google Drive, then choose “View results on this device”.');
+    }
     const authorize = await this.admitCapability(bot, turn, liveTurn, intent, authorityText);
     if (!authorize) {
       // A connector write ask blocked only by the permission tier still
@@ -727,6 +745,11 @@ export class PersonalAgentRuntime {
     }
     await authorize();
     liveTurn.reportOnly = true;
+    if (localWorkspace && intent.kind === 'drive') {
+      const receipt = await dispatchPersonalCapability(intent, bot, this.deps.capabilities!, { webEnabled: false, authorize, userText });
+      if ((receipt.data as {status: string}).status === 'failed') liveTurn.capabilityFailed = true;
+      return host(receipt.render);
+    }
     if (intent.kind === 'mail') liveTurn.suppressDelta = true;
     const caps = this.deps.capabilities;
     if (intent.kind === 'progress-ask') return host(await this.renderProgress(bot, turn));
@@ -792,7 +815,7 @@ export class PersonalAgentRuntime {
         const task: AcceptedMailTask = { provider: intent.provider, query: intent.query, account: intent.hints?.requestedAccount ?? '', operation: intent.hints?.countOnly ? 'count' : intent.hints?.readBody ? 'read' : 'search', sourceTurnId: turn.id, scopeKey: `revision:${bot.revision}` };
         await this.deps.store.patchTurn(turn.id, t => { t.mailTask = task; });
       }
-      outcome = await dispatchPersonalCapability(intent, bot, { mail: caps.mail, web: caps.web, files: caps.files, connectors: caps.connectors ?? null }, { webEnabled: caps.webEnabled(), checkMail, userText, authorize, onReceipt, onProgress, research });
+      outcome = await dispatchPersonalCapability(intent, bot, caps, { webEnabled: caps.webEnabled(), checkMail, userText, authorize, onReceipt, onProgress, research });
       if (intent.kind === 'mail') {
         const result = (outcome.data as { mail: import('./capabilities.js').PersonalMailResult[] }).mail[0];
         liveTurn.deliveryCheck = async () => {
@@ -967,7 +990,7 @@ export class PersonalAgentRuntime {
     const data = await this.deps.store.snapshot().catch(() => null);
     if (data === null) return 'I could not read the task record.';
     const prev = data.turns
-      .filter((t) => t.botId === bot.id && t.id !== currentTurn.id)
+      .filter((t) => t.botId === bot.id && t.id !== currentTurn.id && !t.localOnlyHistory)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
     if (prev === undefined) return 'Nothing has run yet — I have no task record to report.';
     const finished = prev.finishedAt !== null ? Date.parse(prev.finishedAt) : Date.now();

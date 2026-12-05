@@ -2,7 +2,7 @@
 
 <h1 align="center">MuxCode</h1>
 
-<p align="center"><strong>Code with an assistant, direct a Studio team, and give repeat jobs to personal bots.</strong><br>First Public Beta · Version 1.0.2 · Windows x64</p>
+<p align="center"><strong>Code with an assistant, direct a Studio team, and give repeat jobs to personal bots.</strong><br>Public Beta · Windows x64</p>
 
 <p align="center"><a href="https://github.com/coro-9/MuxCode/releases/latest/download/MuxCode-Desktop-Windows-Setup-x64.exe"><img src="docs/media/download-windows.svg" width="360" alt="Download the MuxCode installer for Windows x64"></a></p>
 

@@ -51,6 +51,17 @@ export class AttachmentScopes {
  visibleOwner(sender?:number){return(sender===undefined?[...this.contexts.values()].find(c=>c.kind==='conversation'):this.contexts.get(sender))?.ownerId??null;}
  closeSender(sender:number){this.contexts.delete(sender);this.pending.delete(sender);this.versions.delete(sender);this.revoke?.(sender);this.drafts.delete(sender);}
 }
+export function validateAttachmentPatch(owner: string, previous: readonly string[], next: readonly string[], store: AttachmentStore): void {
+ // A strict removal can retain another missing sidecar. These references confer
+ // no read rights; every stat, preview and dispatch still checks the stored owner.
+ const retained = new Set(next);
+ const surviving = previous.filter(id => retained.has(id));
+ if (next.length < previous.length && surviving.length === next.length && surviving.every((id, i) => id === next[i])) return;
+ for (const id of next) {
+   try { if (store.describe(id).ownerId !== owner) throw Error(); }
+   catch { throw Error('ATTACH_OWNER'); }
+ }
+}
 export function registerOwnedAttachmentIpc(ipc:{handle:(name:string,fn:(event:any,...args:any[])=>unknown)=>unknown},store:()=>AttachmentStore,scopes:AttachmentScopes):void{
  ipc.handle('attach:stat',async(e,id,token)=>{const s=await scopes.authorize(e,token,id,store());scopes.current(s.context);return store().stat(id);});
  ipc.handle('attach:readText',async(e,id,token)=>{const s=await scopes.authorize(e,token,id,store());if(s.descriptor.status&&s.descriptor.status!=='ready')throw Error('ATTACH_UNREADABLE');const text=await store().modelText(id);const latest=await scopes.authorize(e,token,id,store());if(latest.descriptor.sha256!==s.descriptor.sha256)throw Error('ATTACH_CHANGED');return text;});

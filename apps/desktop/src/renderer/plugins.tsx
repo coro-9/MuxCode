@@ -115,6 +115,7 @@ export interface PluginViewState {
   readonly category: string;
   readonly kind: 'cloud' | 'local';
   readonly status: string;
+  readonly workspaceWeb?: true;
   readonly accountLabel?: string;
   readonly clientIdConfigured: boolean;
   /** Host-reported DEV affordance: false hides the Client ID form (github —
@@ -185,14 +186,33 @@ export interface PluginWriteView {
   readonly confirm?: boolean;
 }
 
+/** Present only known OAuth failure categories. Upstream error bodies can contain account data. */
+export function pluginError(t: typeof en, error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = message.match(/\bPLUGIN_[A-Z0-9_]+/)?.[0];
+  if (!code) return message;
+  if (code === 'PLUGIN_WORKSPACE_WEB_ONLY') return t.pluginWorkspaceWebAccess;
+  if (code === 'PLUGIN_WORKSPACE_WEB_FAILED') return t.pluginWorkspaceWebFailed;
+  if (code === 'PLUGIN_VIEW_QUERY') return t.pluginViewInvalidQuery;
+  if (code === 'PLUGIN_VIEW_CONNECTION') return t.pluginViewConnection;
+  if (code === 'PLUGIN_VIEW_FORMAT') return t.pluginViewFormat;
+  if (code === 'PLUGIN_VIEW_UNAVAILABLE' || code === 'PLUGIN_VIEW_FAILED') return t.pluginViewFailed;
+  if (/DEVICE_FLOW_DISABLED|INCORRECT_CLIENT_CREDENTIALS/.test(code)) return t.pluginPublisherRejected;
+  if (/BROWSER_INVALID_CLIENT|BROWSER_UNAUTHORIZED_CLIENT/.test(code) || message.includes('client_secret is missing.')) return t.pluginPublisherRejected;
+  if (/ACCESS_DENIED|AUTHORIZATION_DECLINED/.test(code)) return t.pluginConsentDenied;
+  if (/EXPIRED|INVALID_GRANT/.test(code)) return t.pluginConsentExpired;
+  if (/PORTS_BUSY/.test(code)) return t.pluginPortBusy;
+  if (/BROWSER_|DEVICE_/.test(code)) return t.pluginSigninFailure;
+  return message;
+}
+
 export function statusLabel(t: typeof en, status: string, dev = false): string {
+  if (status === 'web-access') return t.pluginWorkspaceWebStatus;
   if (status === 'connected') return t.connected;
   if (status === 'verification-pending') return t.pluginVerifyPending;
   if (status === 'verifying') return t.pluginVerifying;
   if (status === 'needs-attention') return t.pluginNeedsAttention;
   if (status === 'setup-required' || status === 'not-configured') return t.pluginNotConnected;
-  // Missing product registration is a build/developer condition, not a
-  // customer setup step — never say "Needs app registration" to users.
   if (status === 'needs-app-registration')
     return dev ? t.pluginDevMissing : t.pluginUnavailableShort;
   if (status === 'deferred') return t.pluginComingSoon;
@@ -201,12 +221,8 @@ export function statusLabel(t: typeof en, status: string, dev = false): string {
   return t.diagNotConnected;
 }
 
-/** Customer-facing cloud connector detail. Normal builds show only
- * Connect / Connected-as / Disconnect / needs-attention — no client IDs,
- * no token boxes, no provider-console instructions. The developer surface
- * (provider registration + manual token) renders only when the host
- * reports DEV mode (plugin:vault.dev). Tokens stay write-only: password
- * inputs clear after save and values are never rendered. */
+/** Supported cloud accounts use browser consent. The separate developer-only
+ * inputs remain gated by the main process. */
 export function PluginDetail(props: {
   t: typeof en;
   state: PluginViewState;
@@ -221,6 +237,8 @@ export function PluginDetail(props: {
   onConnectStart: (id: string) => Promise<unknown>;
   onConnectOpen: (id: string) => Promise<unknown>;
   onConnectCancel: (id: string) => Promise<unknown>;
+  onWorkspaceWeb?: (id: 'drive' | 'gmail') => Promise<void>;
+  onWorkspaceView?: (id: 'drive' | 'gmail', query: string, language: 'en' | 'ar') => Promise<void>;
   /** Hybrid connectors (excel): re-probe the local desktop side. */
   onRedetect?: (id: string) => Promise<unknown>;
 }): React.ReactElement {
@@ -228,6 +246,9 @@ export function PluginDetail(props: {
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [token, setToken] = useState('');
+  const [query, setQuery] = useState('');
+  const workspace = s.id === 'drive' || s.id === 'gmail';
+  useEffect(() => setQuery(''), [s.id, s.accountLabel]);
   useEffect(() => { props.onDraftChange?.(Boolean(clientId || clientSecret || token)); }, [clientId, clientSecret, token, props.onDraftChange]);
   const provider = s.provider ?? s.name;
   const connecting = s.oauth && s.connect.state === 'awaiting-user';
@@ -254,6 +275,15 @@ export function PluginDetail(props: {
           )}
         </div>
       )}
+      {workspace && s.workspaceWeb && <div className="plugin-workspace-web">
+        <p>{t.pluginWorkspaceWebAccess}</p>
+        <button type="button" onClick={() => props.act(() => props.onWorkspaceWeb!(s.id === 'gmail' ? 'gmail' : 'drive'))} disabled={!props.onWorkspaceWeb}>
+          {s.id === 'gmail' ? t.pluginWorkspaceOpenGmail : t.pluginWorkspaceOpenDrive}
+        </button>
+        <p className="muted small">{s.id === 'gmail' ? t.pluginWorkspaceMailExport : t.pluginWorkspaceDriveExport}</p>
+        <p className="muted small">{t.pluginWorkspaceAttachDisclosure}</p>
+      </div>}
+      {s.oauth && (!s.workspaceWeb || s.hasToken) && s.status !== 'deferred' && <p className="muted small">{workspace ? t.pluginWorkspacePrivacy : t.pluginDataDisclosure}</p>}
       {/* CONNECTING — system browser opened the official provider page. */}
       {connecting && (
         <div className="plugin-connect" data-connect={s.id}>
@@ -280,6 +310,19 @@ export function PluginDetail(props: {
       {/* CONNECTED — verified account identity + Disconnect. */}
       {!connecting && s.status === 'connected' && (
         <>
+          {workspace && props.onWorkspaceView && <form onSubmit={event => {
+            event.preventDefault();
+            const id = s.id;
+            if (id !== 'drive' && id !== 'gmail') return;
+            props.act(() => props.onWorkspaceView!(id, query, document.documentElement.lang === 'ar' ? 'ar' : 'en'));
+          }}>
+            <label>{s.id === 'drive' ? t.pluginViewDriveQuery : t.pluginViewGmailQuery}
+              <input type="text" autoComplete="off" spellCheck={false} value={query} maxLength={s.id === 'drive' ? 120 : 2048}
+                onChange={event => setQuery(event.target.value)} />
+            </label>
+            <button type="submit" disabled={!query.trim()}>{t.pluginWorkspaceView}</button>
+          </form>}
+          <p className="muted small">{t.pluginDisconnectDetail}</p>
           {s.accountLabel !== undefined && s.accountLabel !== '' && (
             <p className="muted small">
               {t.pluginConnectedAs.replace('{account}', s.accountLabel)}
@@ -303,16 +346,16 @@ export function PluginDetail(props: {
       {!connecting && s.status === 'needs-attention' && (
         <>
           <p className="muted small">
-            {s.attention === 'probe' ? t.pluginConnectionRetrying : t.pluginConnectionAttention}
+            {s.attention === 'probe' ? t.pluginConnectionRetrying : s.workspaceWeb ? t.pluginWorkspaceGrantExpired : t.pluginConnectionAttention}
           </p>
           {s.attentionReason !== undefined && (
             <p className="muted small">{s.attentionReason}</p>
           )}
           {s.connect.state === 'failed' && s.connect.error !== undefined && (
-            <p className="muted small">{s.connect.error}</p>
+            <p className="muted small">{pluginError(t, s.connect.error)}</p>
           )}
           <div className="row">
-            {s.oauth && s.clientIdConfigured && s.attention !== 'probe' && (
+            {!s.workspaceWeb && s.oauth && s.clientIdConfigured && s.attention !== 'probe' && (
               <button onClick={() => props.act(() => props.onConnectStart(s.id))}>
                 {t.pluginReconnect}
               </button>
@@ -326,7 +369,7 @@ export function PluginDetail(props: {
       {/* NOT CONNECTED — the product registration is ready; Connect is the
          only customer action. */}
       {!connecting &&
-        s.oauth &&
+        !s.workspaceWeb && s.oauth &&
         (s.status === 'setup-required' ||
           s.status === 'not-configured' ||
           s.status === 'verification-pending' ||
@@ -338,14 +381,12 @@ export function PluginDetail(props: {
               {connectLabel}
             </button>
             {s.connect.state === 'failed' && s.connect.error !== undefined && (
-              <span className="muted small">{s.connect.error}</span>
+              <span className="muted small">{pluginError(t, s.connect.error)}</span>
             )}
           </div>
         )}
-      {/* MISSING PRODUCT REGISTRATION — customers get an honest
-         "unavailable"; DEV builds get the developer setup surface. */}
       {s.status === 'needs-app-registration' && props.dev !== true && (
-        <p className="muted small">{t.pluginUnavailable}</p>
+        <p role="status">{t.pluginUnavailable}</p>
       )}
       {/* DEFERRED — product freeze: "Coming soon", no Connect/Set-up
          affordances. A preserved grant stays disconnectable. */}
@@ -463,6 +504,18 @@ export function PluginDetail(props: {
  * (or Not installed), bounded tool names, install/setup steps, and a real
  * Re-check action that re-probes the executable. No credential fields —
  * local connectors never touch the OS vault. */
+export function verifyInstallResult(t: typeof en, value: unknown): void {
+  const result = value as { state?: string; installed?: boolean; error?: string } | null;
+  if (result?.state === 'installed' && result.installed === true) return;
+  if (result?.state === 'installed') throw Error(t.pluginInstallUndetected);
+  if (result?.state === 'cancelled') throw Error(t.pluginInstallCancelled);
+  if (result?.state === 'busy') throw Error(t.pluginInstallBusy);
+  if (result?.state === 'agreement-required') throw Error(t.pluginInstallAgreementRequired);
+  if (result?.error === 'WINGET_NOT_FOUND') throw Error(t.pluginSetupWingetMissing);
+  if (result?.error === 'PUBLISHER_MISMATCH') throw Error(t.pluginPublisherMismatch);
+  throw Error(t.pluginPackageLookupFailed);
+}
+
 export function LocalPluginDetail(props: {
   t: typeof en;
   state: PluginViewState;
@@ -476,6 +529,7 @@ export function LocalPluginDetail(props: {
 }): React.ReactElement {
   const { t, state: s } = props;
   const [setup, setSetup] = useState<PluginSetupView | null>(null);
+  const [setupFailed, setSetupFailed] = useState(false);
   const [consent, setConsent] = useState(false);
   const [installing, setInstalling] = useState(false);
   const cancelling = useRef(false);
@@ -487,10 +541,10 @@ export function LocalPluginDetail(props: {
     props
       .onSetupInfo(s.id)
       .then((info) => {
-        if (live) setSetup(info);
+        if (live) { setSetup(info); setSetupFailed(false); }
       })
       .catch(() => {
-        if (live) setSetup(null);
+        if (live) { setSetup(null); setSetupFailed(true); }
       });
     return () => {
       live = false;
@@ -505,10 +559,10 @@ export function LocalPluginDetail(props: {
     winget?.available === true &&
     winget.packageId !== undefined &&
     winget.error === undefined;
-  const downloadPage =
+  const downloadPage = setupFailed || (
     setup !== null &&
     !setup.installed &&
-    (setup.mode === 'OFFICIAL_DOWNLOAD_PAGE' || setup.mode === 'ALLOWLISTED_WINGET');
+    (setup.mode === 'OFFICIAL_DOWNLOAD_PAGE' || setup.mode === 'ALLOWLISTED_WINGET'));
   return (
     <div className="plugin-detail" data-local-detail={s.id}>
       <ol className="muted small">
@@ -551,7 +605,9 @@ export function LocalPluginDetail(props: {
               onClick={() => {
                 setInstalling(true);
                 props.act(
-                  () => props.onInstall(s.id, consent).finally(() => setInstalling(false)),
+                  () => props.onInstall(s.id, consent).then(result => {
+                    verifyInstallResult(t, result);
+                  }).finally(() => setInstalling(false)),
                   t.pluginInstallDone,
                 );
               }}
@@ -573,6 +629,8 @@ export function LocalPluginDetail(props: {
           {cancelError && <p role="alert">{cancelError}</p>}
         </div>
       )}
+      {!s.status.startsWith('ready') && (setupFailed || (winget?.available && winget.error)) &&
+        <p role="status">{t.pluginPackageLookupFailed}</p>}
       {!s.status.startsWith('ready') && winget?.available === false && (
         <p className="muted small">{t.pluginSetupWingetMissing}</p>
       )}
@@ -647,6 +705,8 @@ export function PluginsView(props: {
   onConnectStart: (id: string) => Promise<unknown>;
   onConnectOpen: (id: string) => Promise<unknown>;
   onConnectCancel: (id: string) => Promise<unknown>;
+  onWorkspaceWeb?: (id: 'drive' | 'gmail') => Promise<void>;
+  onWorkspaceView?: (id: 'drive' | 'gmail', query: string, language: 'en' | 'ar') => Promise<void>;
   onSetupInfo: (id: string) => Promise<PluginSetupView>;
   onInstall: (id: string, consent: boolean) => Promise<unknown>;
   onInstallCancel: (id: string) => Promise<unknown>;
@@ -697,6 +757,8 @@ export function PluginsGalleryView(props: {
   onConnectStart: (id: string) => Promise<unknown>;
   onConnectOpen: (id: string) => Promise<unknown>;
   onConnectCancel: (id: string) => Promise<unknown>;
+  onWorkspaceWeb?: (id: 'drive' | 'gmail') => Promise<void>;
+  onWorkspaceView?: (id: 'drive' | 'gmail', query: string, language: 'en' | 'ar') => Promise<void>;
   onSetupInfo: (id: string) => Promise<PluginSetupView>;
   onInstall: (id: string, consent: boolean) => Promise<unknown>;
   onInstallCancel: (id: string) => Promise<unknown>;
@@ -780,7 +842,7 @@ export function PluginsGalleryView(props: {
         {shown.map((s) => {
           const themes = pluginLogoThemes(s.id);
           const logo = pluginLogo(s.id);
-          const desc = pluginDescription(t, s.id);
+          const desc = s.workspaceWeb && !s.hasToken ? t.pluginWorkspaceWebSummary : pluginDescription(t, s.id);
           return (
             <li
               key={s.id}
@@ -836,9 +898,9 @@ export function PluginsGalleryView(props: {
               <div className="row plugin-tile-actions">
                 <span className="plugin-tile-account muted small" title={s.accountLabel}>{s.accountLabel}</span>
                 <button type="button" aria-haspopup="dialog" data-trigger-key={`plugin-details-${s.id}`}
-                  aria-label={`${s.name} ${s.status === 'connected' || s.status === 'ready' || s.status === 'deferred' ? t.pluginManage : t.pluginSetUp}`}
+                  aria-label={`${s.name} ${s.status === 'connected' || s.status === 'ready' || s.status === 'deferred' || s.workspaceWeb ? t.pluginManage : t.pluginSetUp}`}
                   onClick={() => setSelectedId(s.id)}>
-                  {s.status === 'connected' || s.status === 'ready' || s.status === 'deferred' ? t.pluginManage : t.pluginSetUp}
+                  {s.status === 'connected' || s.status === 'ready' || s.status === 'deferred' || s.workspaceWeb ? t.pluginManage : t.pluginSetUp}
                 </button>
               </div>
             </li>
@@ -880,7 +942,7 @@ export function PluginDetailsDialog(props: React.ComponentProps<typeof PluginsGa
     setBusy(true); setNotice(null);
     void Promise.resolve().then(fn).then(
       () => { if (mounted.current && done) setNotice(done); },
-      error => { if (mounted.current) setNotice(error instanceof Error ? error.message : 'Failed'); },
+      error => { if (mounted.current) setNotice(pluginError(t, error)); },
     ).finally(() => { inFlight.current = false; if (mounted.current) setBusy(false); });
   };
   const close = (): void => { if (!inFlight.current && !localPending && !dirty) props.onClose(); };
@@ -967,6 +1029,8 @@ export function PluginsGallery(props: { api: () => PreloadApi; t: typeof en }): 
       onConnectStart={(id) => api().pluginConnectStart(id)}
       onConnectOpen={(id) => api().pluginConnectOpen(id)}
       onConnectCancel={(id) => api().pluginConnectCancel(id)}
+      onWorkspaceWeb={(id) => api().pluginOpenWorkspaceWeb(id)}
+      onWorkspaceView={(id, query, language) => api().pluginWorkspaceView(id, query, language)}
       onSetupInfo={(id) => api().pluginSetupInfo(id) as Promise<PluginSetupView>}
       onInstall={(id, consent) => api().pluginInstall(id, consent)}
       onInstallCancel={(id) => api().pluginInstallCancel(id)}
@@ -996,6 +1060,8 @@ export function PluginsPanel(props: { api: () => PreloadApi; t: typeof en }): Re
       onConnectStart={(id) => api().pluginConnectStart(id)}
       onConnectOpen={(id) => api().pluginConnectOpen(id)}
       onConnectCancel={(id) => api().pluginConnectCancel(id)}
+      onWorkspaceWeb={(id) => api().pluginOpenWorkspaceWeb(id)}
+      onWorkspaceView={(id, query, language) => api().pluginWorkspaceView(id, query, language)}
       onSetupInfo={(id) => api().pluginSetupInfo(id) as Promise<PluginSetupView>}
       onInstall={(id, consent) => api().pluginInstall(id, consent)}
       onInstallCancel={(id) => api().pluginInstallCancel(id)}

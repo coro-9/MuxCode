@@ -6,6 +6,7 @@ import {retainLegacyMuseBinding} from './muse-connection-controller.js';
 import {turnFailureMessage} from './provider-turn.js';
 import { muxBoostCopy } from './muxboost/strings.js';
 import { BidiText } from './bidi.js';
+import { FolderDraftNavigation, type FolderDraftRequest } from './folder-draft-navigation.js';
 import { CodingNoticeRecipient } from './coding-notice-recipient.js';
 import { CodingTaskProgress, latestCodingTaskPlan } from './coding-task-progress.js';
 // Chat shell: sidebar (projects/conversations/profile), transcript,
@@ -185,6 +186,7 @@ import type {ResponseOrigin,ResponseRating,CommandSnapshot,ProviderCommand} from
 type T = typeof en;
 
 interface Turn {
+  readonly localOnlyHistory?: 'legacy';
   readonly attachmentReceipts?:ChatMessage['attachmentReceipts'];
   readonly reasoningReceipt?:ReasoningReceipt;
   readonly localMessage?: LocalMessage;
@@ -250,6 +252,7 @@ export interface ShellProps {
  */
 export function seedTurnsFromMessages(
   messages: readonly {
+    localOnlyHistory?: 'legacy';
     attachmentReceipts?:ChatMessage['attachmentReceipts'];
     id?: string;
     responseOrigin?: ResponseOrigin;
@@ -265,6 +268,7 @@ export function seedTurnsFromMessages(
     .filter((m) => m.role === 'user' || m.role === 'assistant')
     .map((m, i) => ({
       id: m.id ?? `h${i}`,
+      ...(m.localOnlyHistory ? {localOnlyHistory: m.localOnlyHistory} : {}),
       work: m.work,
       attachmentReceipts:m.attachmentReceipts,
       responseOrigin: m.responseOrigin,
@@ -332,7 +336,7 @@ export function TitleBand({
 }
 
 function localTurns(thread: LocalThread) {
-  return baseLocalTurns(thread).map(turn => ({ ...turn, attachmentReceipts: turn.localMessage.attachmentReceipts }));
+  return baseLocalTurns(thread).map(turn => ({ ...turn, localOnlyHistory: turn.localMessage.localOnlyHistory, attachmentReceipts: turn.localMessage.attachmentReceipts }));
 }
 
 export function Shell(props: ShellProps): React.ReactElement {
@@ -690,7 +694,9 @@ export function Shell(props: ShellProps): React.ReactElement {
   const [addDialog, setAddDialog] = useState<{
     path: string;
     defaultLabel: string;
+    folderRequest?: FolderDraftRequest;
   } | null>(null);
+  const [folderNavigation] = useState(() => new FolderDraftNavigation());
   const [renameDlg, setRenameDlg] = useState<{
     kind: 'project' | 'conv';
     id: string;
@@ -880,6 +886,8 @@ export function Shell(props: ShellProps): React.ReactElement {
     if (hydrationMounted.current) setConversationHydration(null);
   }
   function setRoute(next: typeof route): void {
+    folderNavigation.cancel();
+    setAddDialog(active => active?.folderRequest ? null : active);
     cancelConversationHydration();
     setRouteState(next);
   }
@@ -887,6 +895,7 @@ export function Shell(props: ShellProps): React.ReactElement {
     hydrationMounted.current = true;
     return () => {
       hydrationMounted.current = false;
+      folderNavigation.cancel();
       cancelConversationHydration();
     };
   }, []);
@@ -1098,8 +1107,9 @@ export function Shell(props: ShellProps): React.ReactElement {
   // ── Projects ────────────────────────────────────────────────────────────
 
   async function switchProject(id: string | null): Promise<void> {
+    folderNavigation.cancel();
     cancelConversationHydration();
-    try{const selection=await api().trustedNewDraft(id);if(!selection)return;id=selection.projectId;}catch(error){setNotice(error instanceof Error?error.message:'Could not open the project.');return;}
+    try{const selection=await folderNavigation.after(() => api().trustedNewDraft(id));if(!selection)return;id=selection.projectId;}catch(error){setNotice(error instanceof Error?error.message:'Could not open the project.');return;}
     openGen.current++;
     setAttachmentOpenGeneration(openGen.current);
     setRoute({ name: 'projects' });
@@ -1122,19 +1132,44 @@ export function Shell(props: ShellProps): React.ReactElement {
     return segs[segs.length - 1] ?? windowsPath;
   }
 
-  async function addProjectFlow(): Promise<void> {
+  function currentFolderDraft(request: FolderDraftRequest) {
+    const draft = draftChatRef.current;
+    return folderNavigation.current(request) && draft?.intakeId === request.intakeId &&
+      !draft.committedId && !draft.files.length && !modelSelectionLock.current && !sendingRef.current ? draft : null;
+  }
+
+  async function openPickedProject(getProject: (changed: () => void) => Promise<string>, request?: FolderDraftRequest): Promise<void> {
+    if (!request) return switchProject(await getProject(() => {}));
+    await folderNavigation.retarget(request, () => currentFolderDraft(request), async changed => {
+      const id = await getProject(changed);
+      if (!currentFolderDraft(request)) return null;
+      const selection = await api().trustedNewDraft(id);
+      if (!selection) return null;
+      changed();
+      if (selection.projectId !== id) throw Error('The selected project changed.');
+      return id;
+    }, (id, draft) => applyDraft(id, draft, draft), async id => {
+      const restored = await api().trustedNewDraft(id);
+      if (!restored || restored.projectId !== id) throw Error('Could not restore the draft’s project selection.');
+      setAttachmentOpenGeneration(n => n + 1);
+    });
+  }
+
+  async function addProjectFlow(draftIntakeId?: string): Promise<void> {
+    folderNavigation.cancel();
+    const request = draftIntakeId === undefined ? undefined : folderNavigation.begin(draftIntakeId);
     try {
-      const picked = await api().pickFolder();
+      const picked = await folderNavigation.after(() => request && !currentFolderDraft(request) ? Promise.resolve(null) : api().pickFolder());
       // Cancel creates no registry record and keeps selection/draft.
-      if (!picked) return;
-      const existing = findProjectByPath(snap, picked);
+      if (!picked || (request && !currentFolderDraft(request))) return;
+      const existing = findProjectByPath(snapRef.current, picked);
       if (existing) {
         // Existing entry focuses instead of duplicating; rename is separate.
         setNotice(t.duplicateProject);
-        await switchProject(existing.id);
+        await openPickedProject(async () => existing.id, request);
         return;
       }
-      setAddDialog({ path: picked, defaultLabel: basenameOf(picked) });
+      setAddDialog({ path: picked, defaultLabel: basenameOf(picked), folderRequest: request });
     } catch (err) {
       setFailures((prev) => ({
         ...prev,
@@ -1156,23 +1191,18 @@ export function Shell(props: ShellProps): React.ReactElement {
     if (!addDialog) return;
     const path = addDialog.path;
     try {
-      const entry = await api().addProject(path, spec.label);
-      try {
-        upsertProject(
-          await api().updateProject(entry.id, {
-            iconId: spec.iconId,
-            colorToken: spec.colorToken,
-          }),
-        );
-      } catch {
-        upsertProject(entry);
-      }
-      await refresh();
-      setAddDialog(null);
-      await switchProject(entry.id);
-      setRoute({ name: 'projects' });
+      await openPickedProject(async changed => {
+        const entry = await api().addProject(path, spec.label);
+        changed(); // MAIN selects a newly registered project before replying.
+        try {
+          upsertProject(await api().updateProject(entry.id, {iconId: spec.iconId, colorToken: spec.colorToken}));
+        } catch { upsertProject(entry); }
+        await refresh();
+        return entry.id;
+      }, addDialog.folderRequest);
+      setAddDialog(active => active === addDialog ? null : active);
     } catch (err) {
-      setAddDialog(null);
+      setAddDialog(active => active === addDialog ? null : active);
       setFailures((prev) => ({
         ...prev,
         [convId ?? 'home']: {
@@ -1337,7 +1367,10 @@ export function Shell(props: ShellProps): React.ReactElement {
           if (!current()) return;
           descriptor = await api().stageBytesAttachment(scope.ownerId, file.name, url.split(',', 2)[1] ?? '');
         } else return;
-        if (!current()) return;
+        if (!current()) {
+          await api().removeTextAttachment(descriptor.id).catch(() => undefined);
+          return;
+        }
         const staged = descriptor;
         setDraftChat(old => ownsDraftFile(old, draftOwner.intakeId, file) ? { ...old!, files: old!.files.map(f => f === file ? { ...f, descriptor: staged } : f) } : old);
       }
@@ -1607,7 +1640,7 @@ export function Shell(props: ShellProps): React.ReactElement {
         await api().updateConversation(ownerId, { attachments: ids }, writeEpoch),
       );
     } catch {
-      // Chip-ref failure: keep the chip rather than imply removal.
+      setOwnedError(setChipErrors, ownerId, t.attachmentRemoveFailed);
       return false;
     }
     try {
@@ -1795,12 +1828,21 @@ export function Shell(props: ShellProps): React.ReactElement {
     // an in-flight hydration must never silently swallow the command (the old
     // early-return left the user on the projectless home whose only action is
     // Add Project, reading as "New Chat routed to Create Project").
+    folderNavigation.cancel();
     if (modelSelectionLock.current) {
       pendingNewChatRef.current = () => openDraft(ownerProjectId, target);
       return;
     }
     cancelConversationHydration();
-    try{const selection=await api().trustedNewDraft(ownerProjectId);if(!selection)return;ownerProjectId=selection.projectId;setNotice(null);}catch(error){setNotice(error instanceof Error?error.message:'Could not change the trusted conversation.');return;}
+    try {
+      const selection = await folderNavigation.after(() => api().trustedNewDraft(ownerProjectId));
+      if (selection) applyDraft(selection.projectId, target);
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not change the trusted conversation.'); }
+  }
+
+  function applyDraft(ownerProjectId: string | null, target?: {providerId: ChatBackendId; modelId: string}, folderDraft?: EphemeralDraft): void {
+    setNotice(null);
+    cancelConversationHydration();
     // Supersede any in-flight conversation open: a stale hydration must
     // never re-point selection back to a committed row over this draft.
     openGen.current++;
@@ -1821,8 +1863,11 @@ export function Shell(props: ShellProps): React.ReactElement {
     // default permission (Settings > Permissions); only an explicit-target
     // re-entry (cross-provider confirm mid-setup) preserves the in-flight
     // draft's own per-chat choice so it is never silently downgraded.
-    setDraftChat({ intakeId: crypto.randomUUID(), providerId: keep.providerId, modelId: keep.modelId, projectId: ownerProjectId, files: [], approval: (target !== undefined ? draftChat?.approval : undefined) ?? props.prefs.defaultPermission });
-    setEphemeralDraftText('');
+    const approval = folderDraft ? 'ask' : (target !== undefined ? draftChat?.approval : undefined) ?? props.prefs.defaultPermission;
+    setDraftChat({ intakeId: crypto.randomUUID(), providerId: keep.providerId, modelId: keep.modelId,
+      projectId: ownerProjectId, files: [], approval, reasoning: folderDraft?.reasoning });
+    if (!folderDraft) setEphemeralDraftText('');
+    else setOwnedError(setChipErrors, null, null);
     setProjectId(ownerProjectId);
     setRoute({ name: 'chat' });
     setConvId(null);
@@ -1894,7 +1939,13 @@ export function Shell(props: ShellProps): React.ReactElement {
       draftHandoffs.fail(c.id, d.intakeId, 'File preparation paused. Open this chat and retry.');
       throw Error('File preparation paused. Open this chat and retry.');
     }
-    if(d.files.some(f=>f.descriptor)){await attachmentContext.current;const adopted=await api().commitDraftAttachments(c.id);c={...c,attachments:adopted};upsertConversation(c);}
+    const selectedIds = d.files.flatMap(file => file.descriptor ? [file.descriptor.id] : []);
+    if (selectedIds.length) {
+      await attachmentContext.current;
+      const adopted = await api().commitDraftAttachments(c.id, selectedIds);
+      c = { ...c, attachments: adopted };
+      upsertConversation(c);
+    }
     if (draftChatRef.current?.intakeId !== d.intakeId || openGen.current !== draftSelection) throw Error('File preparation paused. Open this chat and retry.');
     setProjectId(d.projectId);
     await openConversation(c.id, c, d.providerId === 'muse' && d.modelId ? d.modelId : undefined, { expectedDraft: d.intakeId, expectedOpenGeneration: draftSelection });
@@ -1944,6 +1995,38 @@ export function Shell(props: ShellProps): React.ReactElement {
     }
   }
 
+  async function removePendingDraftFile(id: string, token: string, file: DraftPendingFile): Promise<void> {
+    const current = draftHandoffs.get(id);
+    if (selectionContext.current.convId !== id || current?.token !== token || !current.files.includes(file)) return;
+    // Claim this owner's handoff so retry and remove cannot act on the same input.
+    const handoff = draftHandoffs.retry(id);
+    if (!handoff) return;
+    try {
+      const attachmentId = file.descriptor?.id;
+      if (attachmentId && chipIds(id).includes(attachmentId)) {
+        if (!await removeChip(attachmentId, id)) throw Error(t.attachmentRemoveFailed);
+      } else if (attachmentId) {
+        // Only the current owner can dispose an unregistered snapshot. A stale
+        // scope leaves unreferenced bytes subject to normal attachment retention.
+        await api().removeTextAttachment(attachmentId).catch(() => undefined);
+      }
+      draftHandoffs.remove(id, token, file);
+      const remaining = draftHandoffs.get(id)?.files ?? [];
+      if (remaining.every(item => item.descriptor && chipIds(id).includes(item.descriptor.id))) {
+        draftHandoffs.finish(id, token);
+        setDraftChat(old => old?.intakeId === token && old.committedId === id ? null : old);
+      }
+      setModelErrors(previous => {
+        if (!handoff.error || previous[id] !== handoff.error) return previous;
+        const next = { ...previous };
+        delete next[id];
+        return next;
+      });
+    } catch (error) {
+      draftHandoffs.fail(id, token, error instanceof Error ? error.message : t.attachmentRemoveFailed);
+    }
+  }
+
   /** First Send: commit exactly one conversation, then run the normal send. */
   async function commitDraftAndSend(): Promise<void> {
     if(reasoningLock.current)return;
@@ -1955,7 +2038,8 @@ export function Shell(props: ShellProps): React.ReactElement {
     setDraftCommitOwner(d.intakeId);
     let committedOwner: string | null = d.committedId ?? null;
     try {
-      const c = await commitDraftConversation(text, id => { committedOwner = id; });
+      folderNavigation.cancel();
+      const c = await folderNavigation.after(() => commitDraftConversation(text, id => { committedOwner = id; }));
       committedOwner = c.id;
       if(d.providerId!=='muxboost-local'){
         const target=providerCatalogs[d.providerId].models.find(m=>m.modelId===d.modelId);
@@ -2009,6 +2093,7 @@ export function Shell(props: ShellProps): React.ReactElement {
     // Cover the first authority await, separately from provider/session binding.
     // A background refresh must not supersede a user's pending selection.
     if (hydrationRequest.current?.id === id || (opts?.navigate === false && hydrationRequest.current)) return;
+    if (opts?.navigate !== false) folderNavigation.cancel();
     cancelConversationHydration();
     const gen = ++openGen.current;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -2027,7 +2112,7 @@ export function Shell(props: ShellProps): React.ReactElement {
       const deadline = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(Error('Opening the conversation timed out. Any native permission request still needs your decision. Retry when ready.')), 30_000);
       });
-      const content = await Promise.race([api().trustedConversation(id, opts?.navigate !== false), deadline, abandoned]);
+      const content = await Promise.race([folderNavigation.after(() => current() ? api().trustedConversation(id, opts?.navigate !== false) : Promise.resolve(null)), deadline, abandoned]);
       if (!current()) return;
       if (opts?.expectedDraft && draftChatRef.current?.intakeId !== opts.expectedDraft) return;
       if (!content && opts?.navigate === false) { setConversationHydration(null); return; }
@@ -2248,13 +2333,13 @@ export function Shell(props: ShellProps): React.ReactElement {
   const previousAppMode=useRef(props.appMode);
   useEffect(()=>{
     const previous=previousAppMode.current;previousAppMode.current=props.appMode;
-    if(props.appMode==='muxbot'){void api().suspendConversationAuthority().catch(()=>undefined);return;}
+    if(props.appMode==='muxbot'){folderNavigation.cancel();void folderNavigation.after(() => api().suspendConversationAuthority()).catch(()=>undefined);return;}
     if(previous!=='muxbot')return;
     // Returning is a real navigation. Re-establish the current selection via
     // MAIN's existing transaction; revoked disclosure grants are never copied.
     setNotice(null);
     if(convId)void openConversationRef.current(convId);
-    else if(draftChat)void api().trustedNewDraft(draftChat.projectId).then(selection=>{if(selection)setAttachmentOpenGeneration(n=>n+1);}).catch(error=>setNotice(String(error)));
+    else if(draftChat)void folderNavigation.after(() => api().trustedNewDraft(draftChat.projectId)).then(selection=>{if(selection)setAttachmentOpenGeneration(n=>n+1);}).catch(error=>setNotice(String(error)));
   },[props.appMode]);
   const codingNoticeOpenRef=useRef<(conversationId:string,projectId:string)=>void>(()=>{});
   codingNoticeOpenRef.current=(conversationId,sourceProjectId)=>{
@@ -4925,7 +5010,7 @@ export function Shell(props: ShellProps): React.ReactElement {
               onSave={(spec) => {
                 void createProject(spec);
               }}
-              onCancel={() => setAddDialog(null)}
+              onCancel={() => {folderNavigation.cancel();setAddDialog(null);}}
             />
           )}
           {renameDlg && (
@@ -5506,6 +5591,7 @@ export function Shell(props: ShellProps): React.ReactElement {
                   if (files.length > 0 && draftChat) {
                     e.preventDefault();
                     if (modelSelectionLock.current) return;
+                    folderNavigation.cancel();
                     const d = draftChat;
                     setDraftChat({ ...d, files: [...d.files, ...files.map((f) => ({ name: f.name, file: f }))] });
                   }
@@ -5514,6 +5600,8 @@ export function Shell(props: ShellProps): React.ReactElement {
                   void (async () => {
                     const d = draftChat;
                     if (!d || modelSelectionLock.current) return;
+                    folderNavigation.cancel();
+                    await folderNavigation.settled();
                     const contextKey = attachmentContextKey.current;
                     try {
                       await attachmentContext.current;
@@ -5526,9 +5614,14 @@ export function Shell(props: ShellProps): React.ReactElement {
                     }
                   })();
                 }}
+                onFolderDrop={() => setOwnedError(setChipErrors, null, t.folderAttachmentHint)}
+                onOpenFolder={draftChat.files.length || draftChat.committedId ? undefined : () => void addProjectFlow(draftChat.intakeId)}
                 onDropFiles={(files) => {
                   const d = draftChat;
-                  if (d && !modelSelectionLock.current && files.length > 0) setDraftChat({ ...d, files: [...d.files, ...files.map((f) => ({ name: f.name, file: f }))] });
+                  if (d && !modelSelectionLock.current && files.length > 0) {
+                    folderNavigation.cancel();
+                    setDraftChat({ ...d, files: [...d.files, ...files.map((f) => ({ name: f.name, file: f }))] });
+                  }
                 }}
                 onChipRemove={() => {}}
                 onChipPreview={() => {}}
@@ -5786,6 +5879,7 @@ export function Shell(props: ShellProps): React.ReactElement {
                 onScroll={onTimelineScroll}
               >
                 <LiveCodingProvider conversationId={convId??''} enabled={liveCodingEnabled} readiness={attachmentOpenGeneration}><div ref={threadContentRef} className="thread-content">
+                {turns.some(turn => turn.localOnlyHistory) && <p role="note" className="muted">{t.legacyChatContext}</p>}
                 {turns.length === 0 && <p className="thread-empty">Ask about your project.</p>}
                 {groupRunSegments(turns).map((seg, i, all) => (
                   <MemoRunSection
@@ -5902,7 +5996,7 @@ export function Shell(props: ShellProps): React.ReactElement {
               {isLocal && runningConv===convId && local.snapshot?.localApprovals?.filter(card=>card.binding.localConversationId===convId).map(card=><LocalApprovalCard key={card.binding.approvalId} card={card} projectLabel={convProject?.label} decide={async(binding,choice)=>{await local.api!.decideLocalAction(binding,choice);await local.action(async()=>{});}}/>)}
               {isLocal && localAvailability(local.snapshot, muxCopy) && <p className="muted" role="status">{localAvailability(local.snapshot, muxCopy)} <button onClick={()=>openSettings('muxboost','model-trigger')}>{t.settings}</button></p>}
               {codingPlan && <CodingTaskProgress steps={codingPlan.steps} turnState={codingPlan.turnState} />}
-              <DraftAttachmentHandoffTray handoff={draftHandoff} label={t.draftFilesLabel} removeLabel={t.remove} rtl={props.dir === 'rtl'} onRetry={() => { if (convId) void retryDraftFiles(convId); }} />
+              <DraftAttachmentHandoffTray handoff={draftHandoff} label={t.draftFilesLabel} removeLabel={t.remove} rtl={props.dir === 'rtl'} onRetry={() => { if (convId) void retryDraftFiles(convId); }} onRemove={(token, file) => { if (convId) void removePendingDraftFile(convId, token, file); }} />
               <Composer
                 commands={visibleCommands}
                 onCommandSelect={command=>void resolveSlash(command,'','insert')}
@@ -6042,6 +6136,8 @@ export function Shell(props: ShellProps): React.ReactElement {
                     }
                   }catch(error){setOwnedError(setChipErrors,ownerId,error instanceof Error?error.message:'File selection failed.');}})();
                 }}
+                onFolderDrop={() => setOwnedError(setChipErrors, convId, t.folderAttachmentHint)}
+                onOpenFolder={() => void addProjectFlow()}
                 onDropFiles={(files) => {
                   void onComposerDrop(files);
                 }}

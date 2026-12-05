@@ -13,15 +13,16 @@ import { JsonStore } from '@muse-code-desktop/persistence';
 import { PersonalStore, PERSONAL_BLANK, computeNextRun, validatePersonalData, type PersonalData } from './store.js';
 import { PersonalValidationError } from '../../personal/contracts.js';
 import { PersonalAgentRuntime } from './runtime.js';
+import { restrictLegacyGoogleHistory } from './legacy-google-history.js';
 import { registerPersonal } from './ipc.js';
 import { ProviderFault } from '../providers/core.js';
 import type { MuxBotProviderFacts } from '../muxbot/catalog.js';
 
-function make(extra?: { providerFacts?: (id: string) => Promise<import('./store.js').PersonalProviderFacts | null> }) {
+function make(extra?: { providerFacts?: (id: string) => Promise<import('./store.js').PersonalProviderFacts | null>; seed?: PersonalData }) {
   const dir = mkdtempSync(join(tmpdir(), 'personal-'));
   const file = join(dir, 'personal-muxbot.json');
-  const inner = new JsonStore<{ version: 1; data: PersonalData }>(file, { version: 1, data: PERSONAL_BLANK });
-  let n = 0;
+  const inner = new JsonStore<{ version: 1; data: PersonalData }>(file, { version: 1, data: extra?.seed ?? PERSONAL_BLANK });
+  let n = extra?.seed ? 10000 : 0;
   const store = new PersonalStore(inner, {
     id: () => `pm${(++n).toString(36).padStart(6, '0')}`,
     workspaceExists: async (id) => id === 'proj1',
@@ -350,6 +351,7 @@ const FAKE_ECO_SERVERS = {
 } as const;
 
 async function runtimeFixture(opts: {
+  seed?: PersonalData;
   openedModel?: string;
   sendFails?: boolean;
   resumeFails?: boolean;
@@ -360,7 +362,7 @@ async function runtimeFixture(opts: {
   mail?: { status(id: string): Promise<{ connected: boolean; account: string | null }>; search(id: string, q: string, n: number, hints?: unknown): Promise<unknown> };
   duringSend?: (emit: (e: unknown) => void, runId: string, sessionId: string) => void;
 } = {}) {
-  const { store, dir } = make({ providerFacts: async (id) => (id === 'codex' ? SUB_FACTS : id === 'muse' ? MUSE_FACTS : null) });
+  const { store, dir } = make({ seed: opts.seed, providerFacts: async (id) => (id === 'codex' ? SUB_FACTS : id === 'muse' ? MUSE_FACTS : null) });
   const { coord, calls } = fakeCoordinator(opts);
   const events: unknown[] = [];
   const mailCalls: string[] = [];
@@ -382,6 +384,102 @@ async function runtimeFixture(opts: {
   });
   return { store, runtime, calls, events, mailCalls, mailSearchArgs };
 }
+
+it('1.0.2 Google history stays readable locally while the next send in the same bot opens a clean session', async () => {
+  const old = await runtimeFixture();
+  const engine = { kind: 'provider', providerId: 'muse', modelId: 'muse-x' };
+  const makeBot = async (name: string) => (await old.store.createBot({ requestId: name, name, color: 'azure', engine, permissionPolicy: 'ask' })).detail.bot;
+  const affected = await makeBot('affected'), clean = await makeBot('ordinary');
+  const oldTurns = [];
+  for (const bot of [affected, clean]) {
+    const { turn } = await old.store.beginTurn({ botId: bot.id, source: 'chat', text: `older private input ${bot.name}`, clientRequestId: `before-${bot.name}` });
+    await old.runtime.run(turn.id);
+    oldTurns.push(turn.id);
+  }
+  await old.store.patchTurn(oldTurns[0]!, t => t.toolReceipts.push({ turnId: t.id, kind: 'capability', state: 'completed', title: 'synthetic operation',
+    detail: { connector: 'Google Drive', tool: 'drive_read' }, at: t.startedAt }));
+  await old.store.createTask({botId: affected.id, prompt: 'previously stored task', type:'interval', schedule:{kind:'interval',everyMinutes:15}});
+  const seed = await old.store.snapshot(); delete seed.legacyGoogleHistoryReviewed;
+  const handles=seed.bots.map(b=>structuredClone(b.session));
+  const expected = seed.conversations.map(c=>c.messages.map(m=>[m.id,m.text]));
+  const fresh = await runtimeFixture({seed});
+  const migrated = await fresh.store.snapshot();
+  assert.deepEqual(migrated.conversations.map(c=>c.messages.map(m=>[m.id,m.text])),expected);
+  assert.ok(migrated.conversations[0]!.messages.every(m=>m.localOnlyHistory));
+  assert.ok(migrated.conversations[1]!.messages.every(m=>!m.localOnlyHistory));
+  assert.equal(migrated.bots[0]!.session,null);assert.deepEqual(migrated.bots[1]!.session,handles[1]);
+  const task=migrated.tasks[0]!;
+  await assert.rejects(fresh.store.claimTaskRun(affected.id,task.id,'blocked'),/new task instructions/);
+  await fresh.store.updateTask({botId:affected.id,taskId:task.id,prompt:'fresh user-selected task'});
+  assert.ok(await fresh.store.claimTaskRun(affected.id,task.id,'new-prompt'));
+  const send=async(botId:string,text:string,id:string)=>{
+    const {turn}=await fresh.store.beginTurn({botId,text,clientRequestId:id,source:'chat'});
+    await fresh.runtime.run(turn.id);assert.equal(fresh.store.turn(turn.id)?.status,'completed');
+    return String(fresh.calls.filter(c=>c.op==='send').at(-1)!.args[1]);
+  };
+  assert.doesNotMatch(await send(affected.id,'fresh question','after-a'),/older private input|Earlier in this conversation/);
+  assert.match(await send(clean.id,'third question','after-b'),/older private input ordinary/);
+  const after=await fresh.store.snapshot();
+  assert.equal(after.conversations[0]!.messages.at(-1)!.localOnlyHistory,undefined);
+  const reopened=await runtimeFixture({seed:after});const again=await reopened.store.snapshot();
+  assert.equal(again.conversations[0]!.messages.at(-1)!.localOnlyHistory,undefined);
+  assert.deepEqual(again.bots[0]!.session,after.bots[0]!.session);
+});
+
+it('an unmarked 1.0.2 Personal response cannot resume through a revoked grant, project-native tool, unknown surface, or missing settings', async () => {
+  const old = await runtimeFixture();
+  const created = await old.store.createBot({ requestId:'old-safe', name:'Owner bot', color:'azure',
+    engine:{kind:'provider',providerId:'muse',modelId:'muse-x'},permissionPolicy:'ask' });
+  const id = created.detail.bot.id;
+  const { turn } = await old.store.beginTurn({botId:id,source:'chat',text:'previous source statement',clientRequestId:'old-input'});
+  await old.runtime.run(turn.id);
+  const baseline = await old.store.snapshot();
+  delete baseline.legacyGoogleHistoryReviewed;
+  for (const route of ['revoked grant','project-native','unrestricted provider','no surface history','settings healed','unlabelled assistant']) {
+    const seed = structuredClone(baseline), bot = seed.bots[0]!;
+    if (route === 'revoked grant') bot.revision = 2; // 1.0.2 persisted only the latest empty grant list
+    if (route === 'unrestricted provider') bot.engine = {kind:'provider', providerId:'grok', modelId:'grok-x',connectionId:'synthetic-grok',accountId:null,providerLabel:'Grok',modelLabel:'grok-x'};
+    if (route === 'project-native') {
+      bot.engine = {kind:'local',modelId:'high'}; bot.workspace={kind:'registry',projectId:'synthetic',label:'Example'};
+      bot.session={kind:'local',threadId:'old-private-thread'};
+    }
+    if (route === 'no surface history' && bot.session?.kind === 'provider') delete (bot.session as {surface?:string}).surface;
+    if (route === 'settings healed') delete (bot as {connectorIds?:string[]}).connectorIds;
+    if (route === 'unlabelled assistant') delete (seed.conversations[0]!.messages.find(m=>m.role==='assistant') as {provenance?:unknown}).provenance;
+    const fresh = await runtimeFixture({seed});
+    const result = await fresh.store.snapshot();
+    assert.ok(result.conversations[0]!.messages.every(m => m.localOnlyHistory === 'legacy-google'), route);
+    assert.deepEqual(result.conversations[0]!.messages.map(m=>m.text),baseline.conversations[0]!.messages.map(m=>m.text));
+    assert.notDeepEqual(result.bots[0]!.session,bot.session);
+    if (route === 'revoked grant') {
+      const next=await fresh.store.beginTurn({botId:id,source:'chat',text:'fresh content',clientRequestId:'new-input'});
+      await fresh.runtime.run(next.turn.id);
+      const send=fresh.calls.find(c=>c.op==='send');
+      assert.ok(send);assert.match(String(send.args[1]),/fresh content/);
+      assert.doesNotMatch(String(send.args[1]),/previous source statement|Earlier in this conversation/);
+    }
+  }
+});
+
+it('recognizes attributed Google operations and grants without classifying ordinary prose or shared Outlook tools', async () => {
+  const {store}=await runtimeFixture();
+  const b=(await store.createBot({requestId:'evidence',name:'History',color:'azure',engine:localEngine,permissionPolicy:'ask'})).detail.bot;
+  const {turn}=await store.beginTurn({botId:b.id,source:'chat',text:'ordinary words Google Drive and Gmail',clientRequestId:'evidence-msg'});
+  const fixture=await store.snapshot();delete fixture.legacyGoogleHistoryReviewed;
+  const at=turn.startedAt;
+  for(const [label,expected] of [['grant',true],['old mail task',true],['owned tool',true],['host Gmail receipt',true],['shared tool',false],['prose',false]] as const){
+    const d=structuredClone(fixture),bot=d.bots[0]!,row=d.turns[0]!;
+    if(label==='grant')bot.connectorPermissions={drive:'read'};
+    if(label==='old mail task')row.mailTask={provider:'gmail',operation:'search',query:'synthetic',account:'synthetic',scopeKey:'revision:1',sourceTurnId:row.id};
+    if(label==='owned tool'||label==='shared tool')row.toolReceipts.push({turnId:row.id,at,kind:'capability',state:'completed',title:'tool',
+      detail:{tool:label==='owned tool'?'drive.files_list':'message_read'}});
+    if(label==='host Gmail receipt')row.toolReceipts.push({turnId:row.id,at,kind:'capability',state:'completed',title:'Gmail · read-only search · no matches'});
+    assert.equal(restrictLegacyGoogleHistory(d,()=> 'pmux-clean-thread'),true);
+    assert.equal(Boolean(d.conversations[0]!.messages[0]!.localOnlyHistory),expected,label);
+    assert.equal(bot.session?.kind==='local'&&bot.session.threadId==='pmux-clean-thread',expected,label);
+    assert.equal(restrictLegacyGoogleHistory(d,()=> {throw Error('must not recreate');}),false);
+  }
+});
 
 describe('personal runtime — brain switch then send', () => {
   it('MU-1 → OpenAI switch (release) does NOT cancel the next turn; reply lands on the new brain', async () => {

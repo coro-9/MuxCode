@@ -23,13 +23,25 @@ test('F01 explicit manifest configuration accepts only its exact public SPKI pin
 });
 test('F05 dispose during async resume prevents discovery, download and commit',async()=>{
   let release!:()=>void;const wait=new Promise<void>(r=>release=r),events:string[]=[];
-  const controller={async resumePrepared(){events.push('resume');await wait;return{state:'current'};},async check(){events.push('check');return{state:'current'};},snapshot(){return{state:'current'};}} as unknown as AppUpdateController;
-  const driver=createAutomaticUpdateDriver({controller:()=>controller,running:()=>true});driver.begin();driver.begin();driver.dispose();release();await new Promise(r=>setImmediate(r));
+  const controller={
+    subscribe:()=>()=>{}, presentation:()=>({state:'current'}),
+    async resumePrepared(){events.push('resume');await wait;return{state:'current'};},
+    async check(){events.push('check');return{state:'current'};},
+    async action(){events.push('download');},exitApply(){events.push('apply');}
+  } as unknown as AppUpdateController;
+  const driver=createAutomaticUpdateDriver({controller:()=>controller,running:()=>true});
+  driver.begin();driver.begin();await new Promise(r=>setImmediate(r));
+  assert.deepEqual(events,['resume']);
+  driver.dispose();release();await new Promise(r=>setImmediate(r));
   assert.deepEqual(events,['resume']);assert.equal(driver.exitApplyCommit(),null);
 });
 test('F05 rejected resume prevents discovery and thrown resume cannot interrupt startup',async()=>{
   for(const kind of ['blocked','throws']){
-    let checked=0;const controller={async resumePrepared(){if(kind==='throws')throw Error('SYNTHETIC');return{state:'blocked'};},async check(){checked++;},snapshot(){return{state:'blocked'};}} as unknown as AppUpdateController;
-    const driver=createAutomaticUpdateDriver({controller:()=>controller,running:()=>true});driver.begin();await new Promise(r=>setImmediate(r));assert.equal(checked,0);
+    let checked=0,resumed=0;
+    const controller={subscribe:()=>()=>{},presentation:()=>({state:'current'}),
+      async resumePrepared(){resumed++;if(kind==='throws')throw Error('SYNTHETIC');return{state:'blocked'};},
+      async check(){checked++;}} as unknown as AppUpdateController;
+    const driver=createAutomaticUpdateDriver({controller:()=>controller,running:()=>true});driver.begin();await new Promise(r=>setImmediate(r));
+    assert.equal(resumed,1);assert.equal(checked,0);
   }
 });

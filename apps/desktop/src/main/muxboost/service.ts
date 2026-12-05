@@ -901,7 +901,7 @@ export class MuxBoostService {
         let budget = 6000;
         const history: ChatInput[] = [];
         for (const message of [...thread.messages].reverse()) {
-          if (message.role === "status") continue;
+          if (message.localOnlyHistory || message.role === "status") continue;
           // Originals stay bytes in the attachment store; only this bounded extraction
           // enters inference. The durable user text is the actual submitted draft.
           const content=accepted&&message.id===accepted.messageId?text:message.text;
@@ -1212,7 +1212,7 @@ export class MuxBoostService {
         let budget = 6000;
         const history: ChatInput[] = [];
         for (const message of [...thread.messages].reverse()) {
-          if (message.role === "status") continue;
+          if (message.localOnlyHistory || message.role === "status") continue;
           if (message.text.length > budget) {
             if (history.length) break;
             if (budget <= 0) break;
@@ -1643,7 +1643,7 @@ export class MuxBoostService {
       checkOperationProject(projectId);
       const thread = await this.chats.load(projectId,conversationId);
       const message = thread.messages.find((m) => m.id === messageId);
-      if (!message || message.role !== "user")throw Error("Only a visible user message can become durable memory.");
+      if (!message || message.localOnlyHistory || message.role !== "user")throw Error("Only a visible user message can become durable memory.");
       const digest=shaText(JSON.stringify(message));
       if(!await operation.confirm('Save this user message as durable project memory?',
         'Conversation: '+conversationId+'\nMessage: '+messageId+'\nCategory: '+category+'\nSHA-256: '+digest+'\n'+message.text.slice(0,1500)+'\nThis persists beyond a temporary file-read grant.'))throw Error('MEMORY_EFFECT_CANCELLED');

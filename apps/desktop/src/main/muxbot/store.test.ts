@@ -170,7 +170,7 @@ test('restart marks provably-active jobs interrupted and invocations cancelled',
   const { store, dir } = makeStore();
   const d = await store.createProject({ requestId: 'r10', name: 'X', templateId: 'blank' });
   const now = new Date().toISOString();
-  await store.createJob({
+  const created = await store.createJob({
     id: 'job1', projectId: d.project.id, projectRevision: 1, routeRevision: 1,
     clientRequestId: 'cr1', objective: 't', instructionArtifactId: null, targetMode: 'team', targetOfficeId: null, targetBotId: null,
     ownerOfficeId: null, ownerBotId: null,
@@ -187,7 +187,16 @@ test('restart marks provably-active jobs interrupted and invocations cancelled',
   });
   // Fresh store instance over the same file = simulated restart.
   const inner2 = new JsonStore<{ version: 1; data: MuxBotData }>(join(dir, 'muxbot.json'), { version: 1, data: MUXBOT_BLANK });
+  assert.equal(created.workspaceReadPolicyVersion, 1);
+  // Simulate previously installed 1.0.2. Replaying its request ID after a
+  // restart must resolve the original job without giving it a newer generation.
+  const saved = await inner2.load();
+  delete (saved.data.data.jobs[0] as { workspaceReadPolicyVersion?: number }).workspaceReadPolicyVersion;
+  await inner2.save(saved.data);
   const store2 = new MuxBotStore(inner2, { id: () => 'idz' });
+  const replay = await store2.createJob(created);
+  assert.equal(replay.id, created.id);
+  assert.equal(replay.workspaceReadPolicyVersion, undefined);
   const detail2 = await store2.projectDetail(d.project.id);
   assert.equal(detail2.jobs[0].state, 'interrupted');
   assert.ok(detail2.jobs[0].interruptionReason);

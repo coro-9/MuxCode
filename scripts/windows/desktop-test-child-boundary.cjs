@@ -1,6 +1,41 @@
 'use strict';
 // Fixed source-audited child profiles for the curated desktop suite.
 const path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process');
+// Authenticate the complete production inspection program before prepending
+// a test-only stdin filter. The child cannot inspect account profiles, request
+// signatures or query a parent process, even if its caller changes stdin.
+const aclPrograms=new Map([
+ ['9e138a15dbc1697ec19ed4067ef60904bd7682efc3539bb88e91eebcdfd9cd0b','one'],
+ ['f71d0b7d256e0e56395007a8ece09775102ee188580f57a21c249db834d9b0ad','batch'],
+]);
+function fixtureInspection(args,refuse){
+ if(args.length!==5||args[0]!=='-NoLogo'||args[1]!=='-NoProfile'||args[2]!=='-NonInteractive'||args[3]!=='-EncodedCommand'||args[4].length>8192)return refuse('inspection argv');
+ const bytes=Buffer.from(args[4],'base64');
+ const mode=aclPrograms.get(crypto.createHash('sha256').update(bytes).digest('hex'));
+ if(!mode||bytes.toString('base64')!==args[4])return refuse('inspection program');
+ const filter=String.raw`
+$ErrorActionPreference='Stop'
+$buffer=[char[]]::new(8193)
+$count=[Console]::In.ReadBlock($buffer,0,$buffer.Length)
+if($count -lt 1 -or $count -gt 8192){throw 'fixture request'}
+$inputValue=[string]::new($buffer,0,$count)|ConvertFrom-Json
+$items=if($batchMode){$inputValue.requests}else{$inputValue}
+if(@($items).Count -lt 1 -or @($items).Count -gt 4){throw 'fixture count'}
+$pattern='\A'+[regex]::Escape([IO.Path]::Combine($env:TEMP,'mux-inspection-'))+'[a-zA-Z0-9]{6}(?:\\(?:file|directory(?:\\inner)?|authority\\bin\\UpdateAuthorityHost\.exe))?\z'
+$checked=@(foreach($item in $items){
+ if($item.file -isnot [string] -or $item.file -cnotmatch $pattern -or $item.signature -isnot [bool] -or $item.signature -or $item.parent -isnot [bool] -or $item.parent){throw 'fixture scope'}
+ for($p=$item.file;$p;$p=[IO.Path]::GetDirectoryName($p)){
+  try {if([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint){throw 'fixture link'}}
+  catch [IO.DirectoryNotFoundException]{} catch [IO.FileNotFoundException]{}
+ }
+ @{file=$item.file;signature=$false;parent=$false;pid=0}
+})
+$clean=if($batchMode){@{requests=$checked;pid=0}}else{$checked[0]}
+[Console]::SetIn([IO.StringReader]::new((ConvertTo-Json -InputObject $clean -Depth 4 -Compress)))
+`;
+ const program='$batchMode=$'+(mode==='batch'?'true':'false')+'\n'+filter+'\n'+bytes.toString('utf16le');
+ return [...args.slice(0,4),Buffer.from(program,'utf16le').toString('base64')];
+}
 function createChildBoundary(policy,boundary,options={}){
  const io=options.fs||require('./desktop-test-fs-boundary.cjs').original,entry=options.entry||process.argv[1]||'',preload=policy.preload,policyFile=policy.policyFile,netPreload=policy.networkPreload;
  if(!Array.isArray(policy.tools)||!preload||!policyFile||!netPreload)throw Error('Child policy requires exact preloads and tools');
@@ -85,6 +120,17 @@ function createChildBoundary(policy,boundary,options={}){
    else if(entryIs('installed-icon')&&argv[0]==='-B'&&argv[1]===path.join(policy.candidateRoot,'scripts','icon','verify-installed-appico.py')){const inputs=argv.slice(2);if(inputs[0]==='--stale16')inputs.shift();if(inputs.length!==2)return reject('icon arguments');boundary.check(inputs[0],'read');boundary.check(inputs[1],'write');argv=['-I',...argv];}
    else return reject('python arguments');
   }else if(kind==='powershell'){
+   if(entry===path.join(policy.writeRoot,'main-windows-update-inspection-async.test.ts.test.cjs')){
+    if(Object.keys(opts).some(key=>!['encoding','timeout','maxBuffer','windowsHide','shell','env','stdio','input','cwd'].includes(key))||
+       (opts.cwd!==undefined&&opts.cwd!==null)||opts.stdio!==undefined&&!exact(opts.stdio,['pipe','pipe','pipe'])||
+       !Number.isInteger(opts.timeout)||opts.timeout<1||opts.timeout>30000||!Number.isInteger(opts.maxBuffer)||
+       opts.maxBuffer<1||opts.maxBuffer>1048576||opts.encoding!==undefined&&!['utf8','buffer'].includes(opts.encoding))return reject('inspection options');
+    const scratch=boundary.check(policy.baseEnvironment.TEMP,'write');
+    next.env={SystemRoot:policy.systemRoot,WINDIR:policy.systemRoot,PATH:path.join(policy.systemRoot,'System32'),
+     PSModulePath:path.join(path.dirname(s.command),'Modules'),PSModuleAnalysisCachePath:'NUL',TEMP:scratch,TMP:scratch};
+    next.cwd=scratch;
+    return{command:s.command,args:fixtureInspection(argv,reject),options:next};
+   }
    if(nativeEntryIs('eco-mcp-tools')&&exact(argv,osArgv)){nativeOptions(next,opts);return{command:s.command,args:argv,options:next};}
    const iconScriptArgv=['-NoProfile','-NonInteractive','-Command','& ([scriptblock]::Create([Console]::In.ReadToEnd()))'];
    if(!entryIs('installed-icon')||JSON.stringify(argv)!==JSON.stringify(iconScriptArgv)||typeof opts.input!=='string'||!opts.input.includes('function Get-ItemProperty {')||!opts.input.includes('function Set-ItemProperty {'))return reject('unselected PowerShell script');

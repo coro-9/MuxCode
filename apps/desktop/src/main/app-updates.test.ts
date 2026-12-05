@@ -115,7 +115,8 @@ test('actual guarded IPC rejects foreign frame, navigation and stale action, and
   const handlers = new Map<string, Function>(), sender = Object.assign(new EventEmitter(), { mainFrame: {}, isDestroyed: () => false });
   const e: any = { sender, senderFrame: sender.mainFrame }, valid = (ev: any) => ev.sender === sender && ev.senderFrame === sender.mainFrame;
   registerAppUpdateIpc(secureIpc({ handle: (n: string, fn: Function) => handlers.set(n,fn) } as any, valid), valid);
-  const session = await handlers.get('app-update:open')!(e); assert.equal(session.state.state, 'unconfigured');
+  const session = await handlers.get('app-update:open')!(e);
+  assert.deepEqual(session.state,{state:'disabled',reason:'installed-security-capability-unconfigured'});
   await assert.rejects(handlers.get('app-update:status')!({ ...e, senderFrame: {} }, session.lease), /IPC_SENDER/);
   sender.emit('did-start-navigation'); await assert.rejects(handlers.get('app-update:status')!(e, session.lease), /UPDATE_SESSION/);
   assert.equal(sender.listenerCount('did-start-navigation'), 0);

@@ -5,7 +5,9 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { createHash } from 'node:crypto';
 import { inspectAuthorityPackage } from './windows-update-native.js';
-import { openQualifiedWindowsUpdateTrust, isQualifiedNativeUpdateTrust } from './update-trust-client.js';
+import { isQualifiedNativeUpdateTrust } from './update-trust-client.js';
+import { createRequire } from 'node:module';
+import { runInNewContext } from 'node:vm';
 import { assertAuthorityAncestorAcl } from './windows-protected-update-authority.js';
 import type { WindowsFileInspection } from './windows-update-native.js';
 const ancestorAcl=(rights:number,inheritOnly:boolean,ownerSid='S-1-5-18'):WindowsFileInspection=>({currentSid:'S-1-5-21-1-2-3-1001',ownerSid,protected:false,rules:[{sid:'S-1-5-11',allow:true,rights,inheritOnly}]});
@@ -39,7 +41,25 @@ function fixture(){
   const file=path.join(root,'muse_code_desktop_windows-1.0.2-full.nupkg');fs.writeFileSync(file,zip([{name:'lib/',bytes:Buffer.alloc(0)},{name:'lib/net45/',bytes:Buffer.alloc(0)},{name:'lib/net45/resources/',bytes:Buffer.alloc(0)},...rows]));
   return{root,installed,file,rows,mainSha:hash(main),asarSha:hash(rows[3].bytes)};
 }
-test('native factory stays disabled with unprovisioned immutable pins',()=>{assert.equal(openQualifiedWindowsUpdateTrust(),null);assert.equal(isQualifiedNativeUpdateTrust({nativeQualified:true}),false);});
+test('native factory stays disabled with unprovisioned immutable pins',async()=>{
+  const localRequire=createRequire(path.resolve('package.json'));
+  const esbuild: typeof import('esbuild') = localRequire('esbuild');
+  let usedUnprovisionedPins=false;
+  const result=await esbuild.build({
+    entryPoints:['apps/desktop/src/main/update-trust-client.ts'],bundle:true,platform:'node',format:'cjs',write:false,
+    plugins:[{name:'unprovisioned-authority-fixture',setup(build){
+      build.onLoad({filter:/[\\/]update-authority\.generated\.ts$/},()=>{
+        usedUnprovisionedPins=true;
+        return {contents:'export const WINDOWS_UPDATE_AUTHORITY = null;',loader:'ts'};
+      });
+    }}],
+  });
+  const fixture={exports:{} as {openQualifiedWindowsUpdateTrust?:()=>unknown}};
+  assert.ok(usedUnprovisionedPins);
+  runInNewContext(result.outputFiles[0].text,{module:fixture,require:localRequire,process,Buffer,URL,TextEncoder,TextDecoder,structuredClone});
+  assert.equal(fixture.exports.openQualifiedWindowsUpdateTrust!(),null);
+  assert.equal(isQualifiedNativeUpdateTrust({nativeQualified:true}),false);
+});
 test('authority derives ASAR identity from complete package',async()=>{const f=fixture();assert.deepEqual(await inspectAuthorityPackage(f.file,'1.0.2',f.mainSha),{asarSha256:f.asarSha});});
 test('installed audit checks all payload files including empty entries',async()=>{const f=fixture();assert.deepEqual(await inspectAuthorityPackage(f.file,'1.0.2',f.mainSha,f.installed,'a'.repeat(64)),{asarSha256:f.asarSha,installedFiles:4});});
 test('installed ASAR tampering is refused',async()=>{const f=fixture();fs.writeFileSync(path.join(f.installed,'resources/app.asar'),'tampered');await assert.rejects(inspectAuthorityPackage(f.file,'1.0.2',f.mainSha,f.installed,'a'.repeat(64)));});

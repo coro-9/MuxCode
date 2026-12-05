@@ -88,6 +88,25 @@ async function fixture(existing?:string){
  };
 }
 
+test('unversioned on-device history survives restart and subsequent MU-1 prompts use only new turns', async () => {
+ const c=await fixture();
+ const directory=join(c.chatRoot,'conversations','threads');
+ mkdirSync(directory,{recursive:true});
+ json(join(directory,c.a+'.json'),{id:c.a,projectId:null,messages:[{id:'legacy-response',role:'assistant',text:'SYNTHETIC_PRIVATE_LEGACY',at:'2026-01-01'}]});
+ const old=await c.open();
+ assert.equal(old.messages[0].localOnlyHistory,'legacy');
+ assert.equal(old.messages[0].text,'SYNTHETIC_PRIVATE_LEGACY');
+ await c.scoped(c.a,()=>c.chat.send(c.a,'first fresh request'));
+ assert.match(c.inputs.join('\n'),/first fresh request/);
+ assert.doesNotMatch(c.inputs.join('\n'),/SYNTHETIC_PRIVATE_LEGACY/);
+ const reopened=await fixture(c.root);
+ await reopened.scoped(c.a,()=>reopened.chat.send(c.a,'second fresh request'));
+ assert.match(reopened.inputs.join('\n'),/first fresh request/);
+ assert.match(reopened.inputs.join('\n'),/second fresh request/);
+ assert.doesNotMatch(reopened.inputs.join('\n'),/SYNTHETIC_PRIVATE_LEGACY/);
+ assert.equal((await reopened.open()).messages[0].text,'SYNTHETIC_PRIVATE_LEGACY');
+});
+
 test('F1/F2/F3 original acceptance, cold restart and exact original-byte Save use the local transcript',async()=>{
  const c=await fixture(),original=await c.add(),later=await c.add('LATER FILE\n','later.txt');
  await c.draft('Summarize');const s=c.submission([original.d.id]);

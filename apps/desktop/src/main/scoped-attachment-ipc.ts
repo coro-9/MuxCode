@@ -27,5 +27,33 @@ export function registerScopedAttachmentIpc(ipc:any,store:()=>AttachmentStore,sc
  ipc.handle('attach:purge',async(e:any,ids:unknown,token:unknown)=>{if(!Array.isArray(ids)||ids.length>32||ids.some(x=>typeof x!=='string'))throw Error('IPC_ARG');const s=await scopes.capture(e,token),allowed=new Set((await candidates(e,token)).filter(x=>x.purgeable).map(x=>x.id)),refused:string[]=[],accepted:string[]=[];for(const id of new Set(ids as string[])){if(!allowed.has(id)){refused.push(id);continue;}try{const d=store().describe(id);if(d.ownerId!==s.context.ownerId||d.sentTurnIds?.length||store().held(id)||s.context.staged.has(id))throw Error('ATTACH_OWNER');accepted.push(id);}catch{refused.push(id);}}scopes.current(s.context);const result=store().purge(accepted);return{purged:result.purged,refused:[...refused,...result.refused]};});
  ipc.handle('attach:sweep',()=>{throw Error('ATTACH_CLEANUP_INTERNAL');});
  // One empty conversation created by first Send adopts this window's own unsent draft snapshots.
- ipc.handle('attach:commitDraft',async(e:any,conversationId:unknown,token:unknown)=>{const s=await scopes.capture(e,token);if(s.context.kind!=='draft'||typeof conversationId!=='string')throw Error('ATTACH_OWNER');const c=s.registry.conversations.find(c=>c.id===conversationId),project=s.registry.projects.find(p=>p.id===c?.projectId);if(!c||c.messages.length||c.attachments.length||(project?.id??null)!==s.context.projectId)throw Error('ATTACH_OWNER');const ids=[...s.context.staged];for(const id of ids){const d=store().describe(id);if(d.ownerId!==s.context.ownerId||d.sentTurnIds?.length)throw Error('ATTACH_OWNER');}scopes.current(s.context);const moved:string[]=[];try{for(const id of ids){store().reassignDraft(id,s.context.ownerId,conversationId);moved.push(id);}await saveRegistry(updateConversation(s.registry,c.id,{attachments:ids}));}catch(error){for(const id of moved)store().restoreDraftOwner(id,conversationId,s.context.ownerId);throw error;}return ids;});
+ ipc.handle('attach:commitDraft', async (e:any, conversationId:unknown, token:unknown, selected:unknown) => {
+   const s = await scopes.capture(e,token);
+   if (s.context.kind !== 'draft' || typeof conversationId !== 'string') throw Error('ATTACH_OWNER');
+   const c = s.registry.conversations.find(c=>c.id===conversationId);
+   const project = s.registry.projects.find(p=>p.id===c?.projectId);
+   if (!c || c.messages.length || c.attachments.length || (project?.id??null)!==s.context.projectId) throw Error('ATTACH_OWNER');
+   if (!Array.isArray(selected) || selected.length > 32 || new Set(selected).size !== selected.length) throw Error('IPC_ARG');
+   const ids: string[] = [];
+   for (const id of selected) {
+     if (typeof id !== 'string' || !s.context.staged.has(id)) throw Error('ATTACH_OWNER');
+     const descriptor = store().describe(id);
+     if (descriptor.ownerId !== s.context.ownerId || descriptor.sentTurnIds?.length) throw Error('ATTACH_OWNER');
+     ids.push(id);
+   }
+   scopes.current(s.context);
+   const moved:string[] = [];
+   try {
+     for (const id of ids) {
+       store().reassignDraft(id,s.context.ownerId,conversationId);
+       moved.push(id);
+     }
+     await saveRegistry(updateConversation(s.registry,c.id,{attachments:ids}));
+   } catch (error) {
+     for (const id of moved) store().restoreDraftOwner(id,conversationId,s.context.ownerId);
+     throw error;
+   }
+   for (const id of ids) s.context.staged.delete(id);
+   return ids;
+ });
 }

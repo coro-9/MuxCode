@@ -23,6 +23,7 @@ import {
   PERSONAL_PROVIDER_LABEL,
   PERSONAL_REACTIONS,
   type PersonalChoiceSource,
+  PERSONAL_LIMITS,
   type PersonalConnectivityView,
   type PersonalTurn,
   type PersonalBotColor,
@@ -201,6 +202,7 @@ export function PersonalPage({
         onOpenTasks={() => setTasksOpen(true)}
         onOpenManage={(focusPermission) => { setManageFocusPermission(focusPermission === true); setManageOpen(true); }}
         onOpenConnect={() => setConnectOpen(true)}
+        onOpenPlugins={onOpenPlugins}
         greet={greetName !== null && greetName === bot.name}
       />
     );
@@ -228,6 +230,7 @@ export function PersonalPage({
             error={error}
             onCreate={(input) => void call((a) => a.taskCreate({ botId: bot.id, ...input }))}
             onToggle={(taskId, enabled) => void call((a) => a.taskUpdate({ botId: bot.id, taskId, enabled }))}
+            onReplacePrompt={(taskId, prompt) => void call((a) => a.taskUpdate({ botId: bot.id, taskId, prompt }))}
             onRun={(taskId) => void call((a) => a.taskRun({ botId: bot.id, taskId }))}
             onDelete={(taskId) => void call((a) => a.taskDelete({ botId: bot.id, taskId }))}
             onWatchCreate={async (prompt, contentFollowUp) => (await call((a) => a.watchCreate({ botId: bot.id, prompt, contentFollowUp }))) !== null}
@@ -377,6 +380,7 @@ function PersonalConversation({
   onOpenTasks,
   onOpenManage,
   onOpenConnect,
+  onOpenPlugins,
   greet = false,
 }: {
   readonly t: T;
@@ -394,6 +398,7 @@ function PersonalConversation({
   readonly onOpenTasks: () => void;
   readonly onOpenManage: (focusPermission?: boolean) => void;
   readonly onOpenConnect: () => void;
+  readonly onOpenPlugins?: () => void;
   /** Freshly created in this session: the presence greets once with ♥. */
   readonly greet?: boolean;
 }): JSX.Element {
@@ -528,7 +533,7 @@ function PersonalConversation({
         onDiscuss={context=>{setReportSelection({context,keepDiscussing:false});setDraft(value=>value||'Help me understand this report, including its evidence and limitations.');areaRef.current?.focus();}}
         message={m} sources={m.turnId != null ? turnVerifiedSources(turnById.get(m.turnId)) : undefined}
         accent={PERSONAL_BOT_COLOR_HEX[bot.color]} recipientName={bot.name}
-        onReact={(id,emoji)=>rowActions.current.onReact(id,emoji)} deliverChannels={deliverChannels} onDeliver={(id,channel)=>rowActions.current.onDeliver(id,channel)}/>
+        onReact={(id,emoji)=>rowActions.current.onReact(id,emoji)} deliverChannels={m.localOnlyHistory ? [] : deliverChannels} onDeliver={(id,channel)=>rowActions.current.onDeliver(id,channel)}/>
       {m.role === 'user' && endedWithout.has(m.id) && <TurnOutcome turn={endedWithout.get(m.id)!} hasReply={replyTurnIds.has(endedWithout.get(m.id)!.id)}/>}
       {m.role === 'assistant' && m.turnId != null && <ActivitySummary turn={turnById.get(m.turnId)}/>}
     </React.Fragment>
@@ -571,11 +576,12 @@ function PersonalConversation({
             <p className="muted">Say hello — {bot.name} keeps this conversation between the two of you.</p>
             <div className="pm-suggest">
               <button type="button" className="pm-suggest-chip" onClick={() => setDraft('What can you do?')}>What can you do?</button>
-              {bot.connectorIds.includes('gmail') && <button type="button" className="pm-suggest-chip" onClick={() => setDraft('Check my gmail inbox')}>Check my mail</button>}
+              {bot.connectorIds.includes('gmail') && onOpenPlugins && <button type="button" className="pm-suggest-chip" onClick={onOpenPlugins}>{t.plugins} · Gmail</button>}
               {bot.connectorIds.includes('github') && <button type="button" className="pm-suggest-chip" onClick={() => setDraft('GitHub issues for ')}>GitHub issues</button>}
             </div>
           </div>
         )}
+        {bot.legacyModelContextReset && <p role="note" className="muted small">{t.legacyChatContext}</p>}
         {detail.history?.before && <button type="button" className="btn pm-history-earlier" onClick={() => { nearBottomRef.current = false; onLoadEarlier(); }}>Load earlier messages · تحميل رسائل أقدم</button>}
         {detail.history && <span className="muted small" role="note">{messages.length} of {detail.history.total} messages loaded. Browser Find covers visible messages.</span>}
         {history}
@@ -1213,7 +1219,7 @@ function MessageRow({ message, sources, accent, recipientName, onReact, deliverC
     );
   }
   if (message.role === 'system') {
-    if(message.notice?.kind==='studio-report')return <PersonalReportCard notice={message.notice} botId={message.botId} messageId={message.id} recipientName={recipientName} onDiscuss={onDiscuss}/>;
+    if(message.notice?.kind==='studio-report')return <PersonalReportCard notice={message.notice} botId={message.botId} messageId={message.id} recipientName={recipientName} onDiscuss={!message.localOnlyHistory && message.notice.workspaceReadPolicyVersion === 1 ? onDiscuss : undefined}/>;
     if(message.notice?.kind==='coding-completed'||message.notice?.kind==='coding-approval')return <CodingNoticeCard notice={message.notice} botId={message.botId} messageId={message.id}/>;
     if(message.notice?.kind==='file-watch')return <FileWatchNoticeCard notice={message.notice}/>;
     return <p className="muted small pm-system">{message.text}</p>;
@@ -1237,7 +1243,7 @@ function MessageRow({ message, sources, accent, recipientName, onReact, deliverC
     >
       <div className="pm-msg-body">
         {message.attachments?.length ? <AttachmentLabels files={message.attachments} botId={message.botId}/> : null}
-        {isUser ? <BidiText text={message.text}/> : <RichResponse text={message.text} messageId={message.id} streaming={false} sources={sources} onFollowUpDraft={onFollowUpDraft} onChoiceContinue={onChoiceContinue} choiceDisabled={choiceDisabled} />}
+        {isUser || message.localOnlyHistory ? <BidiText text={message.text}/> : <RichResponse text={message.text} messageId={message.id} streaming={false} sources={sources} onFollowUpDraft={onFollowUpDraft} onChoiceContinue={onChoiceContinue} choiceDisabled={choiceDisabled} />}
       </div>
       <div className="pm-msg-meta">
         {message.taskId != null && <span className="pm-tag muted">task</span>}
@@ -1348,6 +1354,7 @@ export function TasksPanel({
   error,
   onCreate,
   onToggle,
+  onReplacePrompt,
   onRun,
   onDelete,
   onWatchCreate,
@@ -1357,6 +1364,7 @@ export function TasksPanel({
   readonly error: string|null;
   readonly onCreate: (input: { prompt: string; type: PersonalTask['type']; schedule: PersonalTask['schedule'] }) => void;
   readonly onToggle: (taskId: string, enabled: boolean) => void;
+  readonly onReplacePrompt?: (taskId: string, prompt: string) => void;
   readonly onRun: (taskId: string) => void;
   readonly onDelete: (taskId: string) => void;
   readonly onWatchCreate: (prompt:string, contentFollowUp?:boolean) => Promise<boolean>;
@@ -1418,14 +1426,24 @@ export function TasksPanel({
             </label>
           </div>
           <p className="pm-task-prompt">{task.prompt}</p>
+          {task.localOnlyPrompt && <form onSubmit={event => {
+            event.preventDefault();
+            const text = new FormData(event.currentTarget).get('replacement');
+            if (typeof text === 'string' && text.trim() && text.trim() !== task.prompt) onReplacePrompt?.(task.id, text.trim());
+          }}>
+            <label>This task has older data whose source could not be verified. Enter new instructions to resume its schedule.
+              <textarea className="input" name="replacement" required maxLength={PERSONAL_LIMITS.promptTask} />
+            </label>
+            <button type="submit" className="btn pm-task-btn">Save instructions</button>
+          </form>}
           {watch?.followUp && <p className="muted small">Content follow-up · {watch.followUp.outcome} · {watch.followUp.calls}/{watch.followUp.maxCalls} calls reserved · expires {new Date(watch.followUp.expiresAt).toLocaleTimeString()}. Source claims are not independently verified.</p>}
           {task.type==='watch'&&<p className="muted small">{watch?.displayName??'Needs file permission'}{watch?.size!=null?` · ${watch.size} bytes`:''}{watch?.modifiedAt?` · modified ${new Date(watch.modifiedAt).toLocaleString()}`:''}{watch?.observedAt?` · checked ${new Date(watch.observedAt).toLocaleString()}`:''}{watch?.error?` · ${watch.error}`:''}</p>}
           <div className="pm-task-foot muted small">
-            {task.type!=='watch'&&task.nextRun !== null && <span>Next: {new Date(task.nextRun).toLocaleString()}</span>}
+            {task.type!=='watch'&&!task.localOnlyPrompt&&task.nextRun !== null && <span>Next: {new Date(task.nextRun).toLocaleString()}</span>}
             {task.lastRun !== null && <span>Last: {new Date(task.lastRun).toLocaleString()}</span>}
             <span style={{ flex: 1 }} />
             {task.type==='watch'&&<button type="button" className="btn pm-task-btn" disabled={!watch||watch.state==='revoked'} onClick={()=>onWatchRevoke(task.id)}>Revoke file access</button>}
-            {task.type!=='watch'&&<button type="button" className="btn pm-task-btn" disabled={task.status === 'running' || !task.enabled} onClick={() => onRun(task.id)}>Run now</button>}
+            {task.type!=='watch'&&<button type="button" className="btn pm-task-btn" disabled={task.status === 'running' || !task.enabled || !!task.localOnlyPrompt} onClick={() => onRun(task.id)}>Run now</button>}
             <button type="button" className="btn pm-task-btn" disabled={task.status === 'running'} onClick={() => onDelete(task.id)}>
               Delete
             </button>

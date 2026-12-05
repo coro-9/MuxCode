@@ -38,14 +38,21 @@ export function useDraftAttachmentHandoff<F>(owner: string | null) {
       write(id, { ...row, busy: true, error: null });
       return row;
     },
+    remove(id: string, token: string, file: F) {
+      const row = current.current[id];
+      if (!row || row.token !== token || !row.files.includes(file)) return;
+      const files = row.files.filter(item => item !== file);
+      write(id, files.length ? { ...row, files, busy: false, error: null } : null);
+    },
     finish(id: string, token: string) {
       if (current.current[id]?.token === token) write(id, null);
     },
   };
 }
 
-export function DraftAttachmentHandoffTray({ handoff, label, removeLabel, rtl, onRetry }: {
-  handoff: DraftHandoff<{ readonly name: string }> | null;
+export function DraftAttachmentHandoffTray<F extends { readonly name: string }>({ handoff, label, removeLabel, rtl, onRetry, onRemove }: {
+  handoff: DraftHandoff<F> | null;
+  onRemove: (token: string, file: F) => void;
   label: string;
   removeLabel: string;
   rtl: boolean;
@@ -60,9 +67,9 @@ export function DraftAttachmentHandoffTray({ handoff, label, removeLabel, rtl, o
           <span title={file.name}>{file.name}</span>
           <small>{handoff.busy ? (rtl ? 'جارٍ تجهيز المرفق…' : 'Preparing attachment…') : (rtl ? 'مرفق معلق — أعد محاولة التجهيز' : 'Pending · retry preparation')}</small>
         </div>
-        <button type="button" className="draft-file-remove" aria-label={`${removeLabel} ${file.name}`} disabled>×</button>
+        <button type="button" className="draft-file-remove" aria-label={`${removeLabel} ${file.name}`} disabled={handoff.busy} onClick={() => onRemove(handoff.token, file)}>×</button>
       </li>)}
     </ul>
-    {handoff.error && <p role="alert" className="draft-save-error">{handoff.error} <button type="button" onClick={onRetry}>{rtl ? 'إعادة تجهيز الملفات' : 'Retry preparing files'}</button></p>}
+    {!handoff.busy && <p role={handoff.error ? "alert" : "status"} className="draft-save-error">{handoff.error} <button type="button" onClick={onRetry}>{rtl ? 'إعادة تجهيز الملفات' : 'Retry preparing files'}</button></p>}
   </>;
 }

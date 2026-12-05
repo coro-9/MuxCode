@@ -1,5 +1,6 @@
 import {RunIdentityStore} from '../../../../../packages/run-identity/src/index.mjs';
 import { describe, it } from 'node:test';
+import { fenceLegacyProviderContext } from '../project-registry-store.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -150,6 +151,26 @@ describe('main-owned provider conversation routing', () => {
     } finally {
       f.dispose();
     }
+  });
+  it('opens a fresh official session for an upgraded chat and sends only its new request', async () => {
+    const f = setup();
+    try {
+      const c = await f.service.create(f.reg().projects[0].id, f.model());
+      const legacy = updateConversation(f.reg(), c.id, {
+        provider: {...c.provider, runtimeSessionId: 'private-old-session', runtimeId: 'old-runtime', generation: 9, resumable: false},
+        messages: [{id: 'old', role: 'assistant', text: 'PRIVATE_OLD_MESSAGE', state: 'completed', at: '2026-01-01'}],
+      });
+      f.setReg(fenceLegacyProviderContext({...legacy, providerContextVersion: undefined, drafts: {[c.id]: 'PRIVATE_DRAFT'}}));
+      const session = await f.service.open(c.id);
+      await f.service.send(c.id, session.sessionId, randomUUID(), 'new request', []);
+      assert.deepEqual(f.calls.map(call => call.method), ['create', 'send']);
+      assert.match(JSON.stringify(f.calls), /new request/);
+      assert.doesNotMatch(JSON.stringify(f.calls), /PRIVATE_|private-old-session/);
+      const stored = f.reg().conversations.find(chat => chat.id === c.id)!;
+      assert.equal(stored.messages[0].text, 'PRIVATE_OLD_MESSAGE');
+      assert.equal(stored.provider?.accountId, c.provider?.accountId);
+      assert.equal(stored.provider?.runtimeSessionId, session.runtimeSessionId);
+    } finally { f.dispose(); }
   });
   it('preserves unknown provider ownership instead of falling back to Muse', () => {
     const f = setup();

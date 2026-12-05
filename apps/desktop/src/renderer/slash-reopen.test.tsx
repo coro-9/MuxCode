@@ -26,7 +26,7 @@ export async function runSlashReopenTests(): Promise<string[]> {
       skillOpen: false, activeSkillCount: 0, skillRows: [], skillQuery: '', skillsUnavailable: null, skillsEmptyNote: null, skillsEnabled: true, skillsDisabledReason: null, confirmFull: false, sendKeyHint: null,
       commands: { revision: 'fixture', context: { providerId: provider, connectionId: provider, runtimeId: provider, generation: 1, conversationId: 'conversation-' + provider, sessionId: 'session-' + provider, modelId: 'fixture' }, commands },
       onDraft: value => { writes.push(value); setDraft(value); }, onCommandSelect: c => { selected.push(c.name); setDraft(''); },
-      onSend: noop, onStop: noop, onPaste: noop, onAttach: noop, onDropFiles: noop, onChipPreview: noop, onChipRemove: noop, onStagedUndo: noop, onPasteInline: noop, onPasteRetry: noop, onFailedCopy: noop, onFailedDiscard: noop, onOversizedCopy: noop, onOversizedDiscard: noop,
+      onSend: noop, onStop: noop, onPaste: noop, onAttach: noop, onDropFiles: noop, onFolderDrop: noop, onChipPreview: noop, onChipRemove: noop, onStagedUndo: noop, onPasteInline: noop, onPasteRetry: noop, onFailedCopy: noop, onFailedDiscard: noop, onOversizedCopy: noop, onOversizedDiscard: noop,
       onPickerToggle: noop, onPickerOpenProvider: noop, onPickerSelect: noop, onPickerFavorite: noop, onPickerConnections: noop, onPickerRetry: noop, onPermToggle: noop, onPermChange: noop, onSkillToggle: noop, onSkillQuery: noop, onSkillSelect: noop, onSkillClose: noop, onManageSkills: noop, onConfirmFull: noop, onCancelFull: noop, onDismissSendKeyHint: noop,
       modelAnchorRef: { current: null }, permAnchorRef: { current: null }, skillAnchorRef: { current: null },
     };

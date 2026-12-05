@@ -163,6 +163,8 @@ export const IPC_METHODS = [
   'plugin:localAction',
   'plugin:localWrite',
   'plugin:redetect',
+  'plugin:openWorkspaceWeb',
+  'plugin:workspaceView',
   'plugin:connectStart',
   'plugin:connectOpen',
   'plugin:connectCancel',
@@ -492,6 +494,7 @@ export interface PreferencesPatch {
 export {cleanMessageAttachments,type MessageAttachmentReceipt} from './message-attachments.js';
 export interface MessageFileResult {state?:'available'|'changed'|'unavailable';descriptor?:AttachmentDescriptor;text?:string;truncated?:boolean;dataUrl?:string|null;pdf?:PdfAttachmentPreview;zip?:readonly {name:string;bytes:number}[];unsupported?:boolean;previewReason?:string;opened?:boolean;copied?:boolean;cancelled?:boolean;saved?:boolean;sha256?:string;retained?:boolean;}
 export interface ChatMessage {
+  readonly localOnlyHistory?: 'legacy';
   readonly attachmentReceipts?:readonly import('./message-attachments.js').MessageAttachmentReceipt[];
   readonly reasoningReceipt?:import('./reasoning.js').ReasoningReceipt;
   readonly responseOrigin?: import('./provider-commands.js').ResponseOrigin;
@@ -958,6 +961,9 @@ export interface PreloadApi {
    * Local plugin connectors (beta.11). Tokens never cross as values except
    * the one-way pluginStoreToken call; statuses expose presence only.
    */
+  /** Show a local, native Google results window. No account content crosses IPC. */
+  pluginOpenWorkspaceWeb(id: 'drive' | 'gmail'): Promise<void>;
+  pluginWorkspaceView(id: 'drive' | 'gmail', query: string, language: 'en' | 'ar'): Promise<void>;
   pluginStates(): Promise<readonly { id: string; name: string; category: string; kind: 'cloud' | 'local'; status: string; accountLabel?: string; clientIdConfigured: boolean; clientIdConfigurable?: boolean; clientSecretConfigurable?: boolean; hasToken: boolean; registrationUrl: string; setupSteps: readonly string[]; writeTools: readonly string[]; localTools: readonly string[]; oauth: boolean; authMethod?: 'device' | 'browser' | 'none'; provider?: string; localDesktop?: { installed: boolean; exe?: string; version?: string }; connect: { state: string; mode?: string; userCode?: string; verificationUri?: string; authorizeUrl?: string; expiresAt?: number; error?: string } }[]>;
   pluginVault(): Promise<{ persistent: boolean; dev?: boolean }>;
   pluginConfigure(id: string, clientId: string, clientSecret?: string): Promise<void>;
@@ -1085,7 +1091,7 @@ export interface PreloadApi {
   previewAttachmentPdf(id:string,ownerId:string,page:number,requestId:string):Promise<PdfAttachmentPreview>;
   cancelAttachmentPdf(requestId:string):Promise<void>;
   attachmentView(kind:'conversation'|'draft'|'closed',ownerId?:string|null,projectId?:string|null):Promise<{token:string;ownerId:string;generation:number;kind:'conversation'|'draft';projectId:string|null}|null>;
-  commitDraftAttachments(conversationId:string):Promise<readonly string[]>;
+  commitDraftAttachments(conversationId:string, selectedIds:readonly string[]):Promise<readonly string[]>;
   terminalTasks(conversationId:string,versions?:Readonly<Record<string,number>>):Promise<import('./terminal-task.js').TerminalTask[]>;
   terminalTask(conversationId:string):Promise<import('./terminal-task.js').TerminalTask|null>;
   /** Actual main-window key observation; only a topmost media modal may dismiss itself. */

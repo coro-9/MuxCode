@@ -1,6 +1,6 @@
 {
   "name": "muse-code-desktop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "description": "MuxCode — Independent desktop coding client",
@@ -49,6 +49,11 @@
     "vite": "6.0.3"
   },
   "config": {
+    "googleWorkspaceAccess": "existing-grants-and-web",
+    "publisherOAuth": {
+      "githubClientId": "Ov23liKnNdWHcvBkGyoN",
+      "googleDesktopClientId": "895495946972-epmebsqi1jp60eh418d3gdvsi0rlot3n.apps.googleusercontent.com"
+    },
     "forge": "./forge.config.js",
     "muxcodeForge": {
       "packagerConfig": {

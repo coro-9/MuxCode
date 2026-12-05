@@ -939,6 +939,8 @@ export interface MuxBotDispatchPlan {
 }
 
 export interface MuxBotJob {
+  /** Set only when MAIN creates a new job under the protected Workspace read policy. */
+  readonly workspaceReadPolicyVersion?: 1;
   readonly id: string;
   readonly projectId: string;
   readonly projectRevision: number;

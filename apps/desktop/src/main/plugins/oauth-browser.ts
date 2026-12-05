@@ -21,10 +21,13 @@ import {
   type PluginConnectInfo,
   type PluginConnectorId,
 } from '@muse-code-desktop/shared-contracts';
+import { oauthErrorCode } from './oauth-errors.js';
 import type { GrantTokenMeta } from './oauth.js';
 
 const CALLBACK_TIMEOUT_MS = 10 * 60 * 1000;
 const TOKEN_TIMEOUT_MS = 15_000;
+
+class ExchangeFailure extends Error {}
 
 interface BrowserSession {
   server: Server;
@@ -247,7 +250,7 @@ export class BrowserFlowManager {
       authorizeUrl,
       expiresAt: Date.now() + (this.deps.callbackTimeoutMs ?? CALLBACK_TIMEOUT_MS),
       timer: setTimeout(() => {
-        void this.finish(connectorId, 'failed', 'PLUGIN_BROWSER_EXPIRED');
+        void this.finish(connectorId, session, 'failed', 'PLUGIN_BROWSER_EXPIRED');
       }, this.deps.callbackTimeoutMs ?? CALLBACK_TIMEOUT_MS),
       controller,
       done: false,
@@ -267,11 +270,11 @@ export class BrowserFlowManager {
 
   private async finish(
     connectorId: PluginConnectorId,
+    session: BrowserSession,
     state: 'connected' | 'failed' | 'cancelled',
     error?: string,
   ): Promise<void> {
-    const session = this.sessions.get(connectorId);
-    if (session === undefined || session.done) return;
+    if (session.done || this.sessions.get(connectorId) !== session) return;
     session.done = true;
     session.controller.abort();
     clearTimeout(session.timer);
@@ -314,17 +317,22 @@ export class BrowserFlowManager {
     const code = url.searchParams.get('code') ?? '';
     const state = url.searchParams.get('state') ?? '';
     const error = url.searchParams.get('error') ?? '';
+    if (state !== session.state) {
+      res.writeHead(400, { 'Content-Type': 'text/html' }).end(FAIL_PAGE);
+      return;
+    }
     if (error !== '') {
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(FAIL_PAGE);
       await this.finish(
         connectorId,
+        session,
         'failed',
         'PLUGIN_BROWSER_' +
-          error.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60),
+          oauthErrorCode(error).toUpperCase(),
       );
       return;
     }
-    if (code === '' || state !== session.state) {
+    if (code === '') {
       res.writeHead(400, { 'Content-Type': 'text/html' }).end(FAIL_PAGE);
       return;
     }
@@ -333,13 +341,17 @@ export class BrowserFlowManager {
     // connector is actually failing (observed: invalid_client at exchange).
     try {
       const meta = await this.exchange(connectorId, spec, clientId, code, redirectUri, session.codeVerifier);
+      if (session.done) {
+        res.writeHead(410).end(FAIL_PAGE);
+        return;
+      }
       await this.deps.onToken(connectorId, meta.accessToken, meta.meta);
       try {
         res.writeHead(200, { 'Content-Type': 'text/html' }).end(DONE_PAGE);
       } catch {
         /* socket already gone — grant is stored either way */
       }
-      await this.finish(connectorId, 'connected');
+      await this.finish(connectorId, session, 'connected');
     } catch (e) {
       try {
         res.writeHead(200, { 'Content-Type': 'text/html' }).end(FAIL_PAGE);
@@ -348,8 +360,9 @@ export class BrowserFlowManager {
       }
       await this.finish(
         connectorId,
+        session,
         'failed',
-        e instanceof Error ? e.message : 'PLUGIN_BROWSER_EXCHANGE_FAILED',
+        e instanceof ExchangeFailure ? e.message : 'PLUGIN_BROWSER_EXCHANGE_FAILED',
       );
     }
   }
@@ -403,24 +416,14 @@ export class BrowserFlowManager {
         ? payload.access_token
         : null;
     if (accessToken === null) {
-      const err =
-        typeof payload?.error === 'string' && payload.error !== ''
-          ? payload.error
-          : 'EXCHANGE_FAILED';
-      // Keep the provider's own error_description — it is a fixed,
-      // machine-safe string (e.g. "client_secret is missing.") that tells
-      // the owner exactly which request part the provider rejected.
-      const detail =
-        typeof payload?.error_description === 'string'
-          ? payload.error_description.replace(/[ -<>]/g, '').slice(0, 120)
-          : '';
-      throw new Error(
-        'PLUGIN_BROWSER_' +
-          err.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60) +
-          (detail !== '' ? ': ' + detail : ''),
-      );
+      const err = oauthErrorCode(payload?.error).toUpperCase();
+      // The provider body can include identifying text. Retain only a fixed
+      // diagnostic for a missing desktop-client secret.
+      const detail = payload?.error_description === 'client_secret is missing.' ? 'client_secret is missing.' : '';
+      throw new ExchangeFailure('PLUGIN_BROWSER_' + err + (detail !== '' ? ': ' + detail : ''));
     }
     const meta: GrantTokenMeta = {
+      ...(connectorId === 'gmail' || connectorId === 'drive' ? { clientId } : {}),
       ...(typeof payload?.refresh_token === 'string' && payload.refresh_token !== ''
         ? { refreshToken: payload.refresh_token }
         : {}),

@@ -265,24 +265,24 @@ export function registerMuxBoost(
         const thread = await mainChat().open(conv.id);
         return {
           projectId,
-          title: conv.title,
+          title: conv.legacyContext ? 'Coding chat' : conv.title,
           providerLabel: 'MU-1',
           modelId: 'high',
           messages: thread.messages
-            .filter(m => m.role === 'user' || m.role === 'assistant')
+            .filter(m => !m.localOnlyHistory && (m.role === 'user' || m.role === 'assistant'))
             .map((m, i) => ({ id: m.id ?? `m${i}`, role: m.role as 'user' | 'assistant', text: m.text, at: m.at ?? '' })),
         };
       }
-      const rows = (conv.messages ?? []) as readonly { id?: string; role?: string; state?: string; text?: string; at?: string }[];
+      const rows = conv.messages;
       const providerLabel = typeof conv.provider?.providerId === 'string' ? conv.provider.providerId : 'provider';
       const modelId = typeof conv.provider?.modelId === 'string' ? conv.provider.modelId : null;
       return {
         projectId,
-        title: conv.title,
+        title: conv.legacyContext ? 'Coding chat' : conv.title,
         providerLabel,
         modelId,
         messages: rows
-          .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.state !== 'cancelled')
+          .filter(m => !m.localOnlyHistory && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.state !== 'cancelled')
           .map((m, i) => ({ id: m.id ?? `m${i}`, role: m.role as 'user' | 'assistant', text: m.text as string, at: m.at ?? '' })),
       };
     },

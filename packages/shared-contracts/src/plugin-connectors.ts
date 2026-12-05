@@ -545,6 +545,22 @@ export const PLUGIN_CONNECTORS: readonly PluginConnectorDescriptor[] = [
         scopes: DRIVE_WRITE_SCOPES,
       },
       {
+        name: 'file_copy_append',
+        description: 'Create a new named file in My Drive from the complete bounded UTF-8 source and requested additional text.',
+        readOnly: false,
+        op: 'create',
+        method: 'POST',
+        path: '/upload/drive/v3/files?uploadType=multipart&fields=id',
+        args: [
+          { name: 'fileId', kind: 'string', required: true, maxLength: 128, pattern: '[A-Za-z0-9_-]{1,128}' },
+          { name: 'sourceName', kind: 'string', required: true, maxLength: 120 },
+          { name: 'name', kind: 'string', required: true, maxLength: 120 },
+          { name: 'content', kind: 'string', required: true, maxLength: 20000 },
+        ],
+        maxResults: 1,
+        scopes: DRIVE_WRITE_SCOPES,
+      },
+      {
         name: 'file_copy',
         description: 'Create a copy of a Drive file under a required new name.',
         readOnly: false,
@@ -1297,6 +1313,10 @@ export function pluginConnector(id: PluginConnectorId): PluginConnectorDescripto
   const found = PLUGIN_CONNECTORS.find((c) => c.id === id);
   if (!found) throw new Error('PLUGIN_UNKNOWN_CONNECTOR');
   return found;
+}
+
+export function isWorkspaceConnector(id: unknown): id is 'gmail' | 'drive' {
+  return id === 'gmail' || id === 'drive';
 }
 
 /** Product surface freeze (owner decision): the configured cloud

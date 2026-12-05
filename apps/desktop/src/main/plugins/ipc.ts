@@ -12,6 +12,7 @@ export function registerPluginIpc(
   valid: (event: IpcMainInvokeEvent) => boolean,
   deps?: {
     setup?: LocalToolSetupManager;
+    workspaceView?: (id: unknown, query: unknown, language: unknown) => Promise<void>;
     /** Opens the connector's own allowlisted download page. */
     openExternal?: (url: string) => void | Promise<void>;
   },
@@ -36,6 +37,17 @@ export function registerPluginIpc(
       return fn(...args);
     });
   };
+  handle("plugin:openWorkspaceWeb", async (...args) => {
+    const [id] = args;
+    if (args.length !== 1 || (id !== "gmail" && id !== "drive")) throw Error("PLUGIN_WORKSPACE_WEB_ID");
+    if (!deps?.openExternal) throw Error("PLUGIN_WORKSPACE_WEB_FAILED");
+    try { await deps.openExternal(id === "gmail" ? "https://mail.google.com/mail/" : "https://drive.google.com/drive/"); }
+    catch { throw Error("PLUGIN_WORKSPACE_WEB_FAILED"); }
+  });
+  handle("plugin:workspaceView", async (id, query, language) => {
+    if (!deps?.workspaceView) throw Error("PLUGIN_VIEW_UNAVAILABLE");
+    await deps.workspaceView(id, query, language);
+  });
   handle("plugin:states", () => store.list());
   handle("plugin:vault", () => ({ persistent: store.vaultKind === "os", dev: store.devMode }));
   developerHandle("plugin:configure", (id, clientId, clientSecret) =>

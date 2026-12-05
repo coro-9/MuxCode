@@ -87,7 +87,7 @@ export class LocalMemory {
     conversationId?: string,
   ): Promise<MemoryItem[]> {
     return (await this.items()).filter(
-      (x) => x.projectId === projectId && x.conversationId === conversationId && !x.resolvedAt,
+      (x) => x.providerContextVersion === 1 && x.projectId === projectId && x.conversationId === conversationId && !x.resolvedAt,
     );
   }
   async addEvidence(input: {
@@ -104,6 +104,7 @@ export class LocalMemory {
     const now = new Date().toISOString();
     const item = validateMemoryItem({
       ...input,
+      providerContextVersion: 1,
       id: randomUUID(),
       createdAt: now,
       updatedAt: now,
@@ -112,7 +113,7 @@ export class LocalMemory {
       throw new Error("SECRET_MEMORY_DENIED");
     const existing = items.find(
       (x) =>
-        x.projectId === item.projectId &&
+        x.providerContextVersion === 1 && x.projectId === item.projectId &&
         x.conversationId === item.conversationId &&
         x.category === item.category &&
         x.text === item.text,
@@ -156,7 +157,8 @@ export class SummaryCache {
         source.hash,
         source.lineStart,
         source.lineEnd,
-        1,
+        // Older cached summaries incorporated a task whose connector origin was unrecorded.
+        2,
         this.identity,
       ]),
     );
@@ -254,10 +256,14 @@ export class LocalChats {
         if(m.toolEvents!==undefined && (!Array.isArray(m.toolEvents)||m.toolEvents.length>30||m.toolEvents.some((e:any)=>e?.type!=='tool'||typeof e.tool!=='string'||typeof e.detail!=='string'||!['running','complete','error'].includes(e.status))))delete m.toolEvents;
         if(m.actionResults!==undefined && (!Array.isArray(m.actionResults)||m.actionResults.length>3||m.actionResults.some((r:any)=>!r?.binding||typeof r.binding.toolInvocationId!=="string"||typeof r.binding.relativePath!=="string"||!['OK','FAILED','DENIED','CANCELLED'].includes(r.status)||!Array.isArray(r.filesChanged)||r.filesChanged.length>1||r.filesChanged.some((f:any)=>typeof f?.path!=="string"||typeof f.newHash!=="string"||!Number.isInteger(f.added)||!Number.isInteger(f.removed))||(r.diff!==undefined&&typeof r.diff!=="string"))))delete m.actionResults;
       }
+      if (t.providerContextVersion !== 1) {
+        for (const message of t.messages) object(message).localOnlyHistory = 'legacy';
+        t.providerContextVersion = 1;
+      }
       return t as unknown as LocalThread;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === "ENOENT")
-        return { id: threadId ?? randomUUID(), projectId, messages: [] };
+        return { id: threadId ?? randomUUID(), projectId, messages: [], providerContextVersion: 1 };
       throw new Error(
         "Local chat storage is unreadable; it has been preserved.",
       );
@@ -269,6 +275,7 @@ export class LocalChats {
     for(const m of messages.slice(0,-12))if(m.actionResults)for(const r of m.actionResults)delete r.diff;
     const value={
       ...thread,
+      providerContextVersion: 1,
       messages,
     },path=this.path(thread.projectId, independent ? thread.id : undefined);
     if(!check){await atomicJson(this.root,path,value);return;}

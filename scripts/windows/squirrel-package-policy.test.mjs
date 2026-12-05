@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { NtExecutable, NtExecutableResource } from 'pe-library';
 import { installedEntryPolicy, nupkgEntryPolicy } from './validate-package-inputs.mjs';
 import { validateSquirrelStub } from './squirrel-stub-policy.mjs';
+import { needsProtectedLauncher, verifyProtectedLauncher } from './protected-update-launcher.mjs';
 import { validateNupkgPayload, readArchivedPayload } from './nupkg-payload.mjs';
 import { SQUIRREL_UPDATER_PINS, validateSquirrelUpdater } from './squirrel-updater-policy.mjs';
 const require=createRequire(import.meta.url),template=readFileSync(require.resolve('electron-winstaller/vendor/StubExecutable.exe'));
@@ -64,7 +65,7 @@ test('stub substituted resource and template rejected',()=>{
   assert.throws(()=>validateSquirrelStub(Buffer.concat([stub,Buffer.from('overlay')]),template,app),/overlay/);
 });
 
-async function fixture(t,change=()=>{},changeLoose=()=>{}) {
+async function fixture(t,change=()=>{},changeLoose=()=>{},filename='test.nupkg') {
   const root=mkdtempSync(join(tmpdir(),'muxcode-nupkg-policy-'));
   t.after(()=>{assert(resolve(root).startsWith(resolve(tmpdir())+sep));assert(root.includes('muxcode-nupkg-policy-'));rmSync(root,{recursive:true,force:true});});
   const entries=[['muxcode.exe',app],['Squirrel.exe',Buffer.from(brandedUpdater)],['resources/app.asar',Buffer.from('SYNTHETIC-ASAR')],['ffmpeg.dll',Buffer.from('SYNTHETIC-DLL')]];
@@ -79,9 +80,20 @@ async function fixture(t,change=()=>{},changeLoose=()=>{}) {
     localParts.push(local,name,data);centralParts.push(central,name);offset+=local.length+name.length+data.length;
   }
   const central=Buffer.concat(centralParts),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(zipEntries.length,8);end.writeUInt16LE(zipEntries.length,10);end.writeUInt32LE(central.length,12);end.writeUInt32LE(offset,16);
-  const file=join(root,'test.nupkg');writeFileSync(file,Buffer.concat([...localParts,central,end]));
-  return ()=>validateNupkgPayload(root,file,entries.map(([path])=>({path,kind:'file'})),archiveCheck());
+  const file=join(root,filename);writeFileSync(file,Buffer.concat([...localParts,central,end]));
+  return (stage='release')=>validateNupkgPayload(root,file,entries.map(([path])=>({path,kind:'file'})),archiveCheck(),stage);
 }
+test('release policy requires the enrolled launcher even when the raw maker stub is otherwise correct',async t=>{
+  const check=await fixture(t,undefined,undefined,'muse_code_desktop_windows-1.0.3-full.nupkg');
+  assert.equal((await check('maker')).stubSeen,true);
+  await assert.rejects(check(),/exact released Windows launcher/);
+  await assert.rejects(check('unexpected'),/unexpected package stage/);
+  assert.throws(()=>verifyProtectedLauncher(Buffer.alloc(340480)),/exact released Windows launcher/);
+});
+test('launcher continuity applies to future stable releases and preserves earlier maker validation',()=>{
+  for(const version of ['1.0.3','1.0.10','1.1.0','2.0.0'])assert.ok(needsProtectedLauncher('muse_code_desktop_windows-'+version+'-full.nupkg'));
+  for(const version of ['0.9.9','1.0.2','1.0.3-beta1'])assert.equal(needsProtectedLauncher('muse_code_desktop_windows-'+version+'-full.nupkg'),false);
+});
 test('stored ZIP stream verifies all exact bytes and generated stub',async t=>{const run=await fixture(t);assert.deepEqual(await run(),{status:'NUPKG_EXACT_PAYLOAD_PASS',payloadFiles:5,stubSeen:true});});
 test('actual pinned icon-branded updater identity validates',()=>assert.equal(validateSquirrelUpdater(brandedUpdater,updaterInputs).status,'SQUIRREL_UPDATER_IDENTITY_PASS'));
 test('Squirrel lowercase archive helper maps to the one exact audited loose helper',async t=>{const run=await fixture(t,entries=>{entries[1][0]='lib/net45/squirrel.exe';});assert.equal((await run()).payloadFiles,5);});

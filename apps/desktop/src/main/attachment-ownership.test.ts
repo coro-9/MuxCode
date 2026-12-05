@@ -4,7 +4,17 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AttachmentStore } from './attachments.js';
-import { registerOwnedAttachmentIpc,AttachmentScopes } from './attachment-ownership.js';
+import { registerOwnedAttachmentIpc,AttachmentScopes,validateAttachmentPatch } from './attachment-ownership.js';
+test('an older conversation can detach missing references one at a time without admitting a foreign attachment', () => {
+  const store = { describe: (id:string) => {
+    if (id.startsWith('missing')) throw Error('ATTACH_UNKNOWN');
+    return { ownerId:id === 'foreign' ? 'b' : 'a' };
+  }} as AttachmentStore;
+  validateAttachmentPatch('a', ['missing1', 'missing2','ok'], ['missing2','ok'], store);
+  validateAttachmentPatch('a', ['missing2','ok'], ['ok'], store);
+  validateAttachmentPatch('a', ['ok'], ['ok','new'], store);
+  assert.throws(() => validateAttachmentPatch('a', ['ok','missing1','missing2'], ['ok','foreign'], store), /ATTACH_OWNER/);
+});
 async function fixture(){const dir=mkdtempSync(join(tmpdir(),'c03-owned-')),store=new AttachmentStore();store.init(dir);const a=store.stageText('a','OWNER_A','a.txt'),b=store.stageText('b','OWNER_B','b.txt'),handlers=new Map<string,any>(),sender={id:1,isDestroyed:()=>false},frame={};let generation=0,token='',pause:Promise<void>|undefined;const scopes=new AttachmentScopes(async()=>{await pause;return{projects:[{id:'p'}],conversations:[{id:'a',projectId:'p',archived:true,attachments:[a.id]},{id:'b',projectId:'p',attachments:[b.id]}]}as any;},e=>e.sender===sender&&e.senderFrame===frame),event={sender,senderFrame:frame};registerOwnedAttachmentIpc({handle:(n,f)=>handlers.set(n,f)},()=>store,scopes);const set=async(id:string|null)=>{const v=await scopes.open(event,id?'conversation':'closed',id,'p',++generation);token=v?.token??'';};await set('a');return{store,a,b,set,wait:(p:Promise<void>)=>pause=p,call:(n:string,id:string,e:any=event)=>handlers.get('attach:'+n)(e,id,token),done:()=>rmSync(dir,{recursive:true,force:true})};}
 test('selected archived/history owner can stat/read; unreferenced draft removal retains normal semantics', async () => {
     const f = await fixture();

@@ -108,7 +108,7 @@ test('NAV: global and project New Chat create only the explicitly selected draft
   const view=await f.call('attach:view','draft',null,f.b.projectId,1);
   const staged=await f.call('attach:stageText',view.ownerId,'NAV_DRAFT','draft.txt',view.token);
   const chat=await f.call('conv:add',f.b.projectId);assert.equal(chat.projectId,f.b.projectId);
-  assert.deepEqual(await f.call('attach:commitDraft',chat.id,view.token),[staged.id]);
+  assert.deepEqual(await f.call('attach:commitDraft',chat.id,view.token,[staged.id]),[staged.id]);
   await assert.rejects(()=>f.call('attach:commitDraft',chat.id,view.token),/DRAFT_ADOPTION/);
  }finally{f.done();}
 });
@@ -154,7 +154,7 @@ test('GT02/03: native new draft adopts only its own staged files into its one ne
   const c=await f.call('conv:add',f.a.projectId);
   await assert.rejects(()=>f.call('attach:commitDraft',f.b.id,v.token),/CONVERSATION_NOT_AUTHORIZED/);
   assert.equal(f.store.describe(d.id).ownerId,v.ownerId);
-  assert.deepEqual(await f.call('attach:commitDraft',c.id,v.token),[d.id]);
+  assert.deepEqual(await f.call('attach:commitDraft',c.id,v.token,[d.id]),[d.id]);
   assert.equal(f.store.describe(d.id).ownerId,c.id);
   await assert.rejects(()=>f.call('attach:commitDraft',c.id,v.token),/DRAFT_ADOPTION/);
  }finally{f.done();}
@@ -277,7 +277,7 @@ test('GT03: draft staging drains before adoption through actual shared IPC seria
   const validate=f.store.validateForAdmission.bind(f.store);f.store.validateForAdmission=async d=>{started();await pause;return validate(d);};
   const pending=f.call('attach:stageText',v.ownerId,'RACE_SAFE_CANARY','queued.txt',v.token);await entered;
   const create=f.call('conv:add',f.a.projectId);release();const d=await pending,c=await create;
-  assert.deepEqual(await f.call('attach:commitDraft',c.id,v.token),[d.id]);assert.equal(f.store.describe(d.id).ownerId,c.id);
+  assert.deepEqual(await f.call('attach:commitDraft',c.id,v.token,[d.id]),[d.id]);assert.equal(f.store.describe(d.id).ownerId,c.id);
  }finally{f.done();}
 });
 

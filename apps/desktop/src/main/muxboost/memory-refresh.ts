@@ -31,7 +31,7 @@ export function proposeMutations(
 ): Mutation[] {
   const items = existing.filter(
       (m) =>
-        m.projectId === turn.projectId &&
+        m.providerContextVersion === 1 && m.projectId === turn.projectId &&
         m.conversationId === turn.conversationId,
     ),
     mutations: Mutation[] = [];
@@ -97,6 +97,7 @@ export function proposeMutations(
     const now = new Date().toISOString();
     const item = validateMemoryItem({
       id: old?.id ?? randomUUID(),
+      providerContextVersion: 1,
       projectId: turn.projectId,
       conversationId: turn.conversationId,
       category,

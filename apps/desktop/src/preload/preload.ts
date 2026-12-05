@@ -59,7 +59,7 @@ const CHANNELS = [
   'provider:skills', 'provider:skillSet',
   'provider:setup', 'provider:signOut', 'provider:context',
   'plugin:states', 'plugin:vault', 'plugin:configure', 'plugin:storeToken',
-  'plugin:forget', 'plugin:connectStart', 'plugin:connectOpen', 'plugin:connectCancel',
+  'plugin:openWorkspaceWeb', 'plugin:workspaceView', 'plugin:forget', 'plugin:connectStart', 'plugin:connectOpen', 'plugin:connectCancel',
   'plugin:proposeWrite', 'plugin:decide', 'plugin:pending', 'plugin:writeAudit',
   'plugin:localAction', 'plugin:localWrite', 'plugin:redetect',
   'plugin:setupInfo', 'plugin:install', 'plugin:installCancel', 'plugin:openDownload',
@@ -197,7 +197,7 @@ const api: PreloadApi = {
   async suspendConversationAuthority(){await ipcRenderer.invoke('authority:suspend');selectedAuthority=null;},
   searchConversationMetadata:query=>ipcRenderer.invoke('authority:search',query),
   attachmentView:(kind,ownerId,projectId)=>attachmentReadiness.open(()=>ipcRenderer.invoke('attach:view',kind,ownerId,projectId)),
-  commitDraftAttachments:async conversationId=>ipcRenderer.invoke('attach:commitDraft',conversationId,await attachmentReadiness.draftAdoptionToken()),
+  commitDraftAttachments:async (conversationId,selectedIds)=>ipcRenderer.invoke('attach:commitDraft',conversationId,await attachmentReadiness.draftAdoptionToken(),selectedIds),
   terminalTasks:async (conversationId,versions)=>ipcRenderer.invoke('terminal:tasks',conversationId,await attachmentToken(),versions),
   startupMark: async phase => {
     if (phase !== 'first-frame' && phase !== 'interactive') throw new Error('IPC_ARG: startup');
@@ -270,6 +270,17 @@ const api: PreloadApi = {
     assertChannel('plugin:forget');
     assertId(id, 'id');
     return ipcRenderer.invoke('plugin:forget', id);
+  },
+  pluginOpenWorkspaceWeb: (id) => {
+    assertChannel('plugin:openWorkspaceWeb');
+    if (id !== 'gmail' && id !== 'drive') throw new Error('PLUGIN_WORKSPACE_WEB_ID');
+    return ipcRenderer.invoke('plugin:openWorkspaceWeb', id);
+  },
+  pluginWorkspaceView: (id, query, language) => {
+    assertChannel('plugin:workspaceView');
+    if ((id !== 'drive' && id !== 'gmail') || typeof query !== 'string' || query.length > 2048 ||
+        (language !== 'en' && language !== 'ar')) throw new Error('PLUGIN_VIEW_QUERY');
+    return ipcRenderer.invoke('plugin:workspaceView', id, query, language);
   },
   pluginConnectStart: (id) => {
     assertChannel('plugin:connectStart');

@@ -31,7 +31,8 @@ const STATIC = Object.freeze([
 // Reviewed functional dependencies; own module is also recorded and held stable.
 const REVIEWED = [
   ['canonical-zip.mjs','d26c91d5c0fd75b64de9780a3fe8b881499ab0a4184d37d6d3bccf1a4d28cae2'],
-  ['canonical-nupkg.mjs','077ac99dc84b69e5915b3fc9a5ef74d845f252ec40f559a2feb9ad511da6fa1b'],
+  ['canonical-nupkg.mjs','e32c33b7fb496c5d8510bf2a142dc56f51d49c3b6e40d0789226cb148768ae82'],
+  ['protected-update-launcher.mjs','0a079d51138131830bb047e61442053f9cc0bb14ad5500878125c43002dd1385'],
   ['setup-rewrite.mjs','ab8c5a9016e3db1a02369a07ffb698d3bd2a0b4ab3089f7091479f3bf5f89857'],
   ['squirrel-package-identity.mjs','96c8e29819ef0f89095837048c51af8044df1e12db3da8990a133955f6db6506'],
   ['setup-version-resource.mjs','61e6b989ccbc15b1799471eb54a93eb98a7b61fd5747755eaabe7fd6cb5658d7'],
@@ -40,9 +41,11 @@ const REVIEWED = [
   ['setup-resource.cjs','f293e8bcccd5ee6633897dd9e14c76682cf43f2182c3bec952d8b2e5acfd4bef'],
   ['verify-setup-payload.cjs','83b943fb33634394476ecbc1c036f90a6ba3231f2b056432b2e0cdd4786ce058'],
   ['portable-payload.mjs','30f04305e986ea3efc31a8ff3ab3139d568019dd994f3f992a6a23b2ddea555a'],
-  [path.join(SOURCE,'scripts/windows/validate-package-inputs.mjs'),'81b95128a2a0c60fbe083f003e045d55db4e3ebdb1c493c760d4a000df8b6e74'],
-  [path.join(SOURCE,'scripts/windows/package-input-policy.mjs'),'39d2601c4391fbf1a19712f44fbc132a91c725f245c1d9b29b109d22ba66c99c'],
-  [path.join(SOURCE,'scripts/windows/nupkg-payload.mjs'),'1ad8157c2ce327b481ebaa7dc797ba7805c2be7d8becdf0e16a8b4a8713c9185'],
+  [path.join(SOURCE,'scripts/windows/validate-package-inputs.mjs'),'c0864fc467a95008db9e07f0ae984a2345e4d43b1469ca5be50df28b876f05f6'],
+  ['native-google-package.mjs','29062ea2cb49b1713abc4316f3e920c06088afcaf421472e66ec34688ff4f698'],
+  [path.join(SOURCE,'scripts/windows/workspace-release-approval.mjs'),'3bc78b988e8e164b1cf2fad923a96861f3a4aadf0f7ae59f943f045220c971a5'],
+  [path.join(SOURCE,'scripts/windows/package-input-policy.mjs'),'d8658d2ffeaa46419a575028cf6cfb2c0a25b4d6ec9b6cd0093aa9d83f6a8bf5'],
+  [path.join(SOURCE,'scripts/windows/nupkg-payload.mjs'),'44676c5c6afe29b7438876a624ec882ea7146e5ac912f1a41624fa06ced179d7'],
   [path.join(SOURCE,'scripts/windows/squirrel-stub-policy.mjs'),'055decbff081c8814a6f9db990caf4fb20d1b86865a689ac9d140e38e8df8808'],
   [path.join(SOURCE,'scripts/windows/squirrel-updater-policy.mjs'),'fcc278122193a65262e924f788acf71c692fd1345df49f776127bb257af23d76'],
 ];
@@ -181,7 +184,7 @@ async function toolsSnapshot() {
 }
 async function policyInputsSnapshot() {
   // These are current validator inputs, not a historical build identity claim.
-  const files=['package.json','package-lock.json','apps/desktop/package.json','apps/desktop/dist/renderer-chunks.json','apps/desktop/assets/runtime/manifest.json','apps/desktop/assets/runtime/copilot-sdk-manifest.json','apps/desktop/assets/runtime/process-owner-manifest.json','apps/desktop/assets/runtime/powershell-bundled-manifest.json','apps/desktop/src/main/muxboost/pins.ts'];
+  const files=['package.json','package-lock.json','apps/desktop/package.json','apps/desktop/dist/renderer-chunks.json','apps/desktop/assets/runtime/manifest.json','apps/desktop/assets/runtime/copilot-sdk-manifest.json','apps/desktop/assets/runtime/process-owner-manifest.json','apps/desktop/assets/runtime/powershell-bundled-manifest.json','apps/desktop/src/main/muxboost/pins.ts','apps/desktop/src/main/plugins/desktop-native-approval.ts'];
   const manifests=[];let count=0;
   function visit(dir){physical(dir,'directory');for(const name of fs.readdirSync(dir)){need(++count<=100000,'generated policy inventory bound');const file=path.join(dir,name),s=fs.lstatSync(file);need(!s.isSymbolicLink(),'generated policy link');if(s.isDirectory())visit(file);else if(name==='manifest.json')manifests.push(file);}}
   visit(path.join(SOURCE,'apps/desktop/muxboost-assets'));
@@ -198,7 +201,7 @@ export async function canonicalArtifactStage(untrusted) {
   const save=(name,data)=>{unchanged(evidencePin);return writeEvidenceJson(path.join(request.evidenceDir,name),data);};
   try {
     receipt.raw={};for(const [key,expected] of Object.entries(request.raw)) {const actual=await hashPhysical(expected.path);need(actual.size===expected.size&&actual.sha256===expected.sha256,'raw artifact supplied pin mismatch');receipt.raw[key]=actual;}
-    receipt.rawPackageGate=await validatePackagedInputs(request.appDir,request.raw.nupkg.path);
+    receipt.rawPackageGate=await validatePackagedInputs(request.appDir,request.raw.nupkg.path,'maker');
     const portableBefore=await validatePortablePayload(request.appDir,request.raw.portable.path);save('RAW_PORTABLE_GATE.json',portableBefore);
     receipt.rawSetupGate=await verifySetupBinding({setup:request.raw.setup.path,nupkg:request.raw.nupkg.path,releases:request.raw.releases.path});
     const nupkgExpected=await readNupkgExpected(request.raw.nupkg.path,portableBefore.inventory),portableExpected=portableExpectedFromGate(portableBefore);

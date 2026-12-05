@@ -178,7 +178,10 @@ describe('plugin authorization-code + PKCE connect', () => {
       const address = session.server.address();
       assert.ok(address && typeof address !== 'string');
       assert.equal(address.address, '127.0.0.1', 'the actual listener binds only numeric loopback');
-      const res = await callback(opened[0]!, { error: 'access_denied' });
+      const state = new URL(opened[0]!).searchParams.get('state')!;
+      assert.equal((await callback(opened[0]!, { error: 'access_denied', state: 'stale' })).status, 400);
+      assert.equal(m.info('dropbox').state, 'awaiting-user');
+      const res = await callback(opened[0]!, { error: 'access_denied', state });
       assert.equal(res.status, 200);
       await settle(m, 'dropbox');
       const info = m.info('dropbox');
@@ -209,6 +212,24 @@ describe('plugin authorization-code + PKCE connect', () => {
       assert.equal(tokens.length, 0);
     } finally {
       await m.cancel('drive');
+    }
+  });
+
+  it('keeps arbitrary provider and transport errors out of public browser state', async () => {
+    for (const transportFailure of [false, true]) {
+      const { m, opened } = manager({ tokenHandler: () => {
+        if (transportFailure) throw Error('private synthetic transport message');
+        return json({ error: 'SYNTHETIC_PROVIDER_ACCOUNT', error_description: 'synthetic@example.invalid' }, 400);
+      } });
+      try {
+        await m.start('drive');
+        const state = new URL(opened[0]!).searchParams.get('state')!;
+        await callback(opened[0]!, { code: 'synthetic-code', state });
+        await settle(m, 'drive');
+        assert.equal(m.info('drive').error, transportFailure ? 'PLUGIN_BROWSER_EXCHANGE_FAILED' : 'PLUGIN_BROWSER_PROVIDER_ERROR');
+      } finally {
+        await m.cancel('drive');
+      }
     }
   });
 

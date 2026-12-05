@@ -461,7 +461,7 @@ export class AttachmentStore {
       throw new Error('ATTACH_LINK: symbolic links cannot be attached; select the real file');
     }
     if (lst.isDirectory()) {
-      throw new Error('ATTACH_DIR: folders cannot be attached; select individual files');
+      throw new Error('ATTACH_DIR: open folders as projects to work with their files, or select individual files for this chat');
     }
     if (!lst.isFile()) {
       throw new Error('ATTACH_SPECIAL: only regular files can be attached');

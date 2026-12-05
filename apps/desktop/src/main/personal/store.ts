@@ -1,5 +1,6 @@
 import type { AttachmentDescriptor } from '@muse-code-desktop/shared-contracts';
 import { historyPage } from '../../personal/history-page.js';
+import { restrictLegacyGoogleHistory } from './legacy-google-history.js';
 // PersonalStore — the single owner of Personal MuxBot state.
 // One JsonStore file (personal-muxbot.json) under the app data root; every
 // write is validated, serialized through a mutation queue, and
@@ -61,6 +62,7 @@ export interface PersonalProviderFacts extends MuxBotProviderFacts {
 }
 
 export interface PersonalData {
+  legacyGoogleHistoryReviewed?: true;
   readonly schemaVersion: number;
   /** Global monotonic revision — optimistic concurrency for every row. */
   revision: number;
@@ -87,6 +89,7 @@ export interface PersonalData {
 }
 
 export const PERSONAL_BLANK: PersonalData = {
+  legacyGoogleHistoryReviewed: true,
   schemaVersion: PERSONAL_SCHEMA_VERSION,
   revision: 0,
   selectedBotId: null,
@@ -150,8 +153,17 @@ export class PersonalStore {
   async load(): Promise<PersonalData> {
     if (this.data) return this.data;
     const loaded = await this.store.load();
-    const data = validatePersonalData(loaded.data.data);
-    let dirty = false;
+    if (this.data) return this.data;
+    const original = loaded.data.data;
+    // Capture missing old settings before the compatibility validator supplies
+    // defaults. A default grant list cannot establish the history of a grant.
+    const missingSettings = new Set<string>();
+    if (!original?.legacyGoogleHistoryReviewed && Array.isArray(original?.bots)) {
+      for (const bot of original.bots) if (bot && (!Array.isArray(bot.connectorIds) ||
+          typeof bot.useEco !== 'boolean' || !(bot.workspace === null || typeof bot.workspace === 'object'))) missingSettings.add(bot.id);
+    }
+    const data = validatePersonalData(original);
+    let dirty = restrictLegacyGoogleHistory(data, () => `pmux-${this.id()}`, missingSettings);
     const now = this.now();
     for (const turn of data.turns) {
       if (turn.status === 'queued' || turn.status === 'running' || turn.status === 'waiting-approval' || turn.status === 'stopping') {
@@ -630,6 +642,7 @@ export class PersonalStore {
       if (!(await input.validateSource())) return { value: null, changed: false };
       const sentAt = this.now();
       const message = this.appendMessage(data, botId, { role: 'system', text: input.text, notice: { ...input.notice, sentAt } });
+      if (input.notice.workspaceReadPolicyVersion !== 1) message.localOnlyHistory = 'legacy-google';
       data.studioReportReceipts[input.deliveryKey] = sentAt;
       return { value: message, changed: true };
     });
@@ -765,7 +778,7 @@ export class PersonalStore {
         const ref = input.choiceSource;
         const history = data.conversations.find(c => c.botId === botId)?.messages ?? [];
         const latest = history.filter(m => m.role === 'assistant' || m.role === 'user' || m.role === 'boundary').at(-1);
-        if (input.source !== 'chat' || input.channel || latest?.role !== 'assistant' || latest.id !== ref.messageId ||
+        if (input.source !== 'chat' || input.channel || latest?.role !== 'assistant' || latest.localOnlyHistory || latest.id !== ref.messageId ||
           validateChoiceDraft(latest.text,ref,bot.revision) !== text || data.turns.some(t => t.botId === botId && t.choiceSource?.messageId === ref.messageId && t.choiceSource.blockId === ref.blockId))
           throw new PersonalValidationError('permission','This choice card is stale, changed, or already submitted.');
       }
@@ -841,7 +854,7 @@ export class PersonalStore {
     const task = data.tasks.find(t => t.id === ref.taskId && t.botId === botId);
     const grant = task?.watchGrant, follow = grant?.followUp;
     return !this.lagging && !!bot?.enabled && bot.archivedAt === null && bot.revision === ref.botRevision && !!task?.enabled &&
-      task.type === 'watch' && grant?.grantId === ref.grantId && !!grant.path && grant.state !== 'revoked' && grant.state !== 'paused' &&
+      task.type === 'watch' && !task.localOnlyPrompt && grant?.grantId === ref.grantId && !!grant.path && grant.state !== 'revoked' && grant.state !== 'paused' &&
       !!follow && follow.botRevision === ref.botRevision && follow.conversationId === ref.conversationId && follow.observedRevision === ref.revision &&
       Date.parse(follow.expiresAt) > Date.parse(this.now()) && data.conversations.some(c => c.botId === botId && c.botId === ref.conversationId);
   }
@@ -1096,7 +1109,11 @@ export class PersonalStore {
       if (task.type === 'watch' && schedule !== undefined) throw new PersonalValidationError('permission', 'Pick a new file to change a watch grant.');
       if (task.type === 'watch' && v.enabled === true && (!task.watchGrant?.path || task.watchGrant.state === 'revoked')) throw new PersonalValidationError('permission', 'This watch needs a new file permission.');
       if (task.status === 'running' && task.type !== 'watch') throw new PersonalValidationError('busy', 'Task is running.');
-      if (v.prompt !== undefined) task.prompt = pmText(v.prompt, PERSONAL_LIMITS.promptTask, 'prompt');
+      if (v.prompt !== undefined) {
+        const prompt = pmText(v.prompt, PERSONAL_LIMITS.promptTask, 'prompt');
+        if (prompt !== task.prompt) delete task.localOnlyPrompt;
+        task.prompt = prompt;
+      }
       if (v.enabled !== undefined) task.enabled = v.enabled === true;
       if (schedule !== undefined) {
         if (schedule.kind !== task.type) throw new PersonalValidationError('invalid-input', 'schedule.kind');
@@ -1189,6 +1206,7 @@ export class PersonalStore {
     return this.mutate((data) => {
       const task = data.tasks.find((t) => t.id === taskId && t.botId === botId);
       if (!task || task.type === 'watch' || !task.enabled || task.activeRunToken !== null) return null;
+      if (task.localOnlyPrompt) throw new PersonalValidationError('permission', 'This saved task has older data whose source cannot be verified. Enter new task instructions before running it.');
       const bot = this.bot(data, botId);
       if (bot.archivedAt !== null || !bot.enabled) return null;
       task.activeRunToken = token;
@@ -1224,7 +1242,7 @@ export class PersonalStore {
     const data = this.data;
     if (!data) return [];
     return data.tasks.filter(
-      (t) => t.enabled && t.activeRunToken === null && t.nextRun !== null && Date.parse(t.nextRun) <= nowMs,
+      (t) => t.enabled && !t.localOnlyPrompt && t.activeRunToken === null && t.nextRun !== null && Date.parse(t.nextRun) <= nowMs,
     );
   }
 
@@ -1235,7 +1253,7 @@ export class PersonalStore {
     return data.tasks.filter(
       (t) =>
         t.enabled &&
-        t.type === 'once' &&
+        !t.localOnlyPrompt && t.type === 'once' &&
         t.activeRunToken === null &&
         t.nextRun !== null &&
         Date.parse(t.nextRun) <= nowMs &&
@@ -1319,6 +1337,7 @@ export function validatePersonalData(raw: unknown): PersonalData {
   if (v.schemaVersion !== PERSONAL_SCHEMA_VERSION)
     throw new PersonalValidationError('unsupported', `schemaVersion ${String(v.schemaVersion)}`);
   const data: PersonalData = {
+    ...(v.legacyGoogleHistoryReviewed === true ? { legacyGoogleHistoryReviewed: true as const } : {}),
     schemaVersion: PERSONAL_SCHEMA_VERSION,
     revision: typeof v.revision === 'number' ? v.revision : 0,
     selectedBotId: typeof v.selectedBotId === 'string' ? v.selectedBotId : null,

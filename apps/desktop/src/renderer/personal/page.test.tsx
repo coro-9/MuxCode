@@ -9,6 +9,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { PersonalPage } from './page.js';
+import { ar } from '../locales/ar.js';
 import { AttachmentLabels } from './attachments.js';
 import { personalLastOutcome } from './character.js';
 import { setLiveProgressEnabled } from '../live-progress.js';
@@ -94,6 +95,14 @@ const CATALOG: PersonalCatalog = {
 };
 
 describe('personal page', () => {
+  it('explains the new context once in the selected language and keeps unaffected chats unchanged', () => {
+    const list = { selectedBotId: 'b1', bots: [BOT_ROW] };
+    const detail = { ...DETAIL, bot: { ...DETAIL.bot, legacyModelContextReset: true as const } };
+    const migrated = renderToStaticMarkup(<PersonalPage t={ar} state={state({list, detail})}/>);
+    assert.equal(migrated.split(ar.legacyChatContext).length - 1, 1);
+    const clean = renderToStaticMarkup(<PersonalPage t={ar} state={state({list, detail:DETAIL})}/>);
+    assert.equal(clean.includes(ar.legacyChatContext), false);
+  });
   it('keeps the original three-dot message bubble in both progress modes and clears it for tools, approval, stop and text', () => {
     const waiting: PersonalTurn = { id: 't1', botId: 'b1', userMessageId: 'm1', source: 'chat', taskId: null, status: 'running', startedAt: 'x', finishedAt: null, progress: [{ label: 'MuxBot is typing…', state: 'running', at: 'x' }], toolReceipts: [], pendingApproval: null, providerId: 'codex', providerSessionId: 's1', providerRunId: 't1', error: null };
     const render = (turn: PersonalTurn, text = '', stopping = false) => renderToStaticMarkup(<PersonalPage state={state({ list: { selectedBotId: 'b1', bots: [BOT_ROW] }, detail: { ...DETAIL, state: stopping ? 'stopping' : 'working', turns: [turn] }, deltas: { t1: text }, ...(stopping ? { pending: [{ botId: 'b1', clientRequestId: 'stop', text: '', at: 'x', status: 'stopping' as const }] } : {}) })}/>);

@@ -5,6 +5,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkedPath, PROVIDER_DELIVERY_PATH, MAX_DELIVERY_BYTES } from './package-input-policy.mjs';
 import { validateSquirrelStub } from './squirrel-stub-policy.mjs';
+import { launcherMember, needsProtectedLauncher, verifyProtectedLauncher } from './protected-update-launcher.mjs';
 import { validateSquirrelUpdater } from './squirrel-updater-policy.mjs';
 const require=createRequire(import.meta.url);
 const fileHash=async file=>{const h=createHash('sha256');for await(const b of createReadStream(file))h.update(b);return h.digest('hex');};
@@ -31,7 +32,8 @@ export function readArchivedPayload(stream, declaredSize, collect=false) {
 
 // Every installed payload byte must equal the audited physical package.
 // Squirrel's generated bootstrap is the sole extra file, checked separately.
-export async function validateNupkgPayload(appDir,nupkg,loose,checkEntry) {
+export async function validateNupkgPayload(appDir,nupkg,loose,checkEntry,stage='release') {
+  if (!['maker','release'].includes(stage)) throw Error('PACKAGE_INPUT: unexpected package stage');
   const expected=new Map();
   for(const entry of loose.filter(entry=>entry.kind==='file')) {
     const file=checkedPath(appDir,entry.path);
@@ -46,7 +48,8 @@ export async function validateNupkgPayload(appDir,nupkg,loose,checkEntry) {
     editor:readFileSync(checkedPath(installerRoot,'vendor/rcedit.exe')),
     icon:readFileSync(checkedPath(fileURLToPath(new URL('../../',import.meta.url)),'apps/desktop/assets/icon.ico')),
   });
-  const stubPath='lib/net45/muxcode_ExecutionStub.exe';
+  const stubPath=launcherMember;
+  const protectedRelease=stage==='release' && needsProtectedLauncher(nupkg);
   const template=readFileSync(checkedPath(dirname(require.resolve('electron-winstaller/package.json')),'vendor/StubExecutable.exe'));
   const application=readFileSync(checkedPath(appDir,'muxcode.exe'));
   const remaining=new Set(expected.keys());let stubSeen=false,payloadFiles=0;
@@ -83,7 +86,11 @@ export async function validateNupkgPayload(appDir,nupkg,loose,checkEntry) {
           if(!Number.isSafeInteger(entry.uncompressedSize)||entry.uncompressedSize<0||entry.uncompressedSize>limit||(pin&&entry.uncompressedSize!==pin.bytes))
             throw Error('PACKAGE_INPUT: nupkg payload size mismatch: '+p);
           if(!read){const stream=await new Promise((ok,bad)=>zip.openReadStream(entry,(error,value)=>error?bad(error):ok(value)));read=await readArchivedPayload(stream,entry.uncompressedSize,p===stubPath);}
-          if(p===stubPath){validateSquirrelStub(read.content,template,application);stubSeen=true;}
+          if(p===stubPath){
+            if(protectedRelease)verifyProtectedLauncher(read.content);
+            else validateSquirrelStub(read.content,template,application);
+            stubSeen=true;
+          }
           else {if(read.sha256!==pin.sha256)throw Error('PACKAGE_INPUT: nupkg payload differs from audited loose file: '+p);remaining.delete(auditedPath);}
           payloadFiles++;zip.readEntry();
         }catch(error){fail(error);}

@@ -1,13 +1,14 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { retrySharingViolation } from "@muse-code-desktop/persistence";
 import { createReadStream } from "node:fs";
 import {
   lstat,
   mkdir,
+  open,
   readFile,
   realpath,
   rename,
   rm,
-  writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -60,9 +61,22 @@ export async function atomicJson(
 ): Promise<void> {
   const target = await owned(root, path);
   await mkdir(dirname(target), { recursive: true });
-  const partial = await owned(root, path + ".tmp");
-  await writeFile(partial, JSON.stringify(value, null, 2), { mode: 0o600 });
-  await rename(partial, target);
+  const name = path + "." + randomUUID() + ".tmp";
+  const partial = await owned(root, name);
+  const handle = await open(partial, "wx", 0o600);
+  try {
+    try {
+      await handle.writeFile(JSON.stringify(value, null, 2), "utf8");
+    } finally {
+      await handle.close();
+    }
+    await retrySharingViolation(async () => {
+      await rename(await owned(root, name), await owned(root, path));
+    });
+  } catch (error) {
+    await owned(root, name).then(file => rm(file, { force: true })).catch(() => undefined);
+    throw error;
+  }
 }
 export async function readJson(
   root: string,

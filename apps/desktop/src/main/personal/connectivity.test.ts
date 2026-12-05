@@ -448,6 +448,28 @@ function fakePluginStore(routes: Record<string, unknown>, statusMap: Record<stri
 }
 
 describe('personal mail lane', () => {
+  it('production chat returns the local Google viewer instruction without an engine call, mailbox data, task receipt or account label', async () => {
+    const { store, dir, disk } = make();
+    const b = await bot(store, 'LocalWorkspace', ['gmail', 'drive']);
+    const raw = 'secret-workspace-fixture';
+    const caps = {
+      googleLocalView: true, web: null, files: null, webEnabled: () => false,
+      mail: { status: async () => ({connected: true, account: null}), search: async () => { throw Error(raw); } },
+      connectors: { status: async () => ({connected:true,account:null}), readTool: async () => { throw Error(raw); } },
+    };
+    const runtime = runtimeFor(store, dir, caps);
+    for (const [i,text] of ['gmail read account=fixture@example.test q=testing', 'list my Google Drive files'].entries()) {
+      const {turn} = await store.beginTurn({botId:b.id, text, clientRequestId:'local-view-'+i, source:'chat'});
+      await runtime.run(turn.id);
+      const result = await store.detail(b.id);
+      const saved = result.turns.find(row => row.id === turn.id)!;
+      assert.equal(saved.status, 'completed');
+      assert.equal(saved.mailTask, undefined);
+      assert.deepEqual(saved.toolReceipts, []);
+      assert.match(result.messages.filter(row => row.role === 'assistant').at(-1)!.text, /View results on this device/);
+    }
+    assert.doesNotMatch(JSON.stringify(await disk()),new RegExp(raw));
+  });
   it('Gmail: list+read normalizes into bounded mail rows, read-only tools only', async () => {
     const fake = fakePluginStore(
       {
@@ -1026,6 +1048,21 @@ describe('explicit desktop → paired-channel delivery', () => {
     assert.equal(stamped.delivery?.state, 'sent');
     assert.equal(stamped.delivery?.channel, 'telegram');
     assert.equal(stamped.delivery?.target, String(TG_OWNER));
+  });
+
+  it('legacy Google history stays local on explicit Telegram forwarding and transport retries', async (t) => {
+    const { store, channels, sent, pairTelegram } = deliverFixture(t);
+    const b = await bot(store);
+    await pairTelegram(b.id);
+    const msg = await assistantMessage(store, b, 'synthetic earlier evidence');
+    const data = await store.load();
+    data.conversations.find(c=>c.botId===b.id)!.messages.find(m=>m.id===msg.id)!.localOnlyHistory='legacy-google';
+    data.turns.find(row=>row.id===msg.turnId)!.localOnlyHistory='legacy-google';
+    await assert.rejects(channels.deliverMessage('telegram', b.id, msg.id), /only on this device/);
+    await (channels.telegramRelay as unknown as {deliverResult(b:string,t:string,c:string,active:()=>boolean):Promise<void>}).deliverResult(b.id,msg.turnId!,'fixture',()=>true);
+    await (channels.whatsapp as unknown as {deliverResult(b:string,t:string,c:string):Promise<void>}).deliverResult(b.id,msg.turnId!,'fixture');
+    assert.equal(sent.length,0);
+    assert.equal((await store.detail(b.id)).messages.find(m=>m.id===msg.id)!.text,'synthetic earlier evidence');
   });
 
   it('paired whatsapp owner: delivers to the paired wa_id via the official payload', async (t) => {

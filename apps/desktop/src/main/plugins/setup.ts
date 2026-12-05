@@ -12,8 +12,8 @@
 // install at a time.
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { win32 } from 'node:path';
 import {
   LOCAL_TOOL_SETUP,
   isAllowedExternalUrl,
@@ -71,6 +71,7 @@ export interface SetupManagerDeps {
   ) => Promise<LocalDetection>;
   readonly spawnImpl?: typeof spawn;
   readonly spawnSyncImpl?: typeof spawnSync;
+  readonly systemDirectory?: () => string;
   readonly env?: NodeJS.ProcessEnv;
 }
 
@@ -80,35 +81,62 @@ function descriptorOf(id: PluginConnectorId): LocalToolSetupDescriptor {
   return d;
 }
 
-function agreementText(output: string): boolean {
-  return /source agreement|accept.{0,30}agreement|agreement.{0,30}accept|--accept-(source|package)-agreements/i.test(
-    output,
-  );
-}
+// The WindowsApps alias is a reparse point and can fail an ordinary file
+// existence check. Resolve its registered App Installer package directly.
+// The system Appx module supplies the deployed location on any package volume.
+const GET_APP_INSTALLER = String.raw`
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+Import-Module ([IO.Path]::Combine($PSHOME,'Modules','Appx','Appx.psd1'))
+$packages = @(Appx\Get-AppxPackage -Name Microsoft.DesktopAppInstaller -PackageTypeFilter Main)
+if ($packages.Count -ne 1) { exit 1 }
+$pkg = $packages[0]
+$exe = [IO.Path]::Combine($pkg.InstallLocation, 'winget.exe')
+$sig = Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $exe
+$file = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+[Console]::WriteLine((@{
+  family = $pkg.PackageFamilyName
+  fullName = $pkg.PackageFullName
+  directory = $pkg.InstallLocation
+  status = $pkg.Status.ToString()
+  kind = $pkg.SignatureKind.ToString()
+  development = [bool]$pkg.IsDevelopmentMode
+  signature = $sig.Status.ToString()
+  signer = $sig.SignerCertificate.Subject
+  product = $file.ProductName
+  original = $file.OriginalFilename
+} | Microsoft.PowerShell.Utility\ConvertTo-Json -Compress))
+`;
 
-/** Locate winget: fixed candidate path first, then `where winget.exe`. */
+const APP_INSTALLER_FAMILY = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe';
+const MICROSOFT_SIGNER = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US';
+
 function locateWinget(
-  env: NodeJS.ProcessEnv,
+  getSystemDirectory: (() => string) | undefined,
   spawnSyncImpl: typeof spawnSync,
 ): string | null {
-  const candidate = join(
-    env.LOCALAPPDATA ?? '\0',
-    'Microsoft',
-    'WindowsApps',
-    'winget.exe',
-  );
-  if (existsSync(candidate)) return candidate;
   try {
-    const found = spawnSyncImpl('where.exe', ['winget.exe'], {
-      encoding: 'utf8',
-      timeout: 10_000,
-      windowsHide: true,
+    const system = getSystemDirectory?.() ?? realpathSync.native(String.raw`\\?\GLOBALROOT\SystemRoot\System32`);
+    const windows = win32.dirname(system);
+    const powershell = win32.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const found = spawnSyncImpl(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', GET_APP_INSTALLER], {
+      encoding: 'utf8', timeout: 10_000, maxBuffer: 8_192, windowsHide: true, shell: false, cwd: system,
+      env: { SystemRoot: windows, WINDIR: windows, PATH: system,
+        PSModulePath: win32.join(win32.dirname(powershell), 'Modules'), PSModuleAnalysisCachePath: 'NUL' },
     });
-    const first = String(found.stdout ?? '')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.toLowerCase().endsWith('winget.exe'));
-    return first ?? null;
+    if (found.error || found.status !== 0) return null;
+    const pkg = JSON.parse(String(found.stdout)) as Record<string, unknown>;
+    if (pkg.family !== APP_INSTALLER_FAMILY || pkg.status !== 'Ok' || pkg.development !== false ||
+        (pkg.kind !== 'Store' && pkg.kind !== 'System') || pkg.signature !== 'Valid' ||
+        pkg.signer !== MICROSOFT_SIGNER || pkg.product !== 'Microsoft Desktop App Installer' ||
+        typeof pkg.original !== 'string' || pkg.original.toLowerCase() !== 'winget.exe') return null;
+    if (typeof pkg.fullName !== 'string' ||
+        !/^Microsoft\.DesktopAppInstaller_\d+\.\d+\.\d+\.\d+_(?:x86|x64|arm|arm64|neutral)__8wekyb3d8bbwe$/i.test(pkg.fullName) ||
+        typeof pkg.directory !== 'string' || !/^[A-Za-z]:\\/.test(pkg.directory) ||
+        /[\x00-\x1f"<>|?*]/.test(pkg.directory) || pkg.directory.slice(2).includes(':') ||
+        win32.normalize(pkg.directory) !== pkg.directory || win32.basename(pkg.directory) !== pkg.fullName) return null;
+    return win32.join(pkg.directory, 'winget.exe');
   } catch {
     return null;
   }
@@ -132,6 +160,7 @@ function wingetShow(
   ];
   if (acceptSourceAgreements) args.push('--accept-source-agreements');
   const res = spawnSyncImpl(winget, args, {
+    cwd: win32.dirname(winget),
     encoding: 'utf8',
     timeout: SHOW_TIMEOUT_MS,
     windowsHide: true,
@@ -143,28 +172,66 @@ function wingetShow(
   return { output: out, exitCode: res.status };
 }
 
-function parseShowMetadata(output: string): {
-  name?: string;
-  publisher?: string;
-  version?: string;
-} {
-  const pick = (label: string): string | undefined => {
-    const m = output.match(new RegExp(`^${label}:\\s*(.+)$`, 'mi'));
-    const v = m?.[1]?.trim();
-    return v !== undefined && v !== '' && v.length <= 200 ? v : undefined;
-  };
-  const found = output.match(/^Found\s+(.+?)\s*\[[^\]]+\]\s*$/m)?.[1]?.trim();
-  return {
-    name: found?.slice(0, 200),
-    publisher: pick('Publisher'),
-    version: pick('Version'),
-  };
+// Microsoft winget-cli v1.29.380, winget.resw: ReportIdentityFound,
+// ShowLabelVersion and ShowLabelPublisher. Its Arabic Store language pack
+// has no winget CLI translations and uses the base English strings.
+const wingetShowLabels = [
+  ['Found', 'Version:', 'Publisher:'],
+  ['Gefunden', 'Version:', 'Herausgeber:'],
+  ['Encontrado', 'Versión:', 'Editor:'],
+  ['Trouvé', 'Version :', 'Publisher :'],
+  ['Trovato', 'Versione:', 'Editore:'],
+  ['見つかりました', 'バージョン:', '公開元:'],
+  ['찾음', '버전:', '게시자:'],
+  ['Encontrado', 'Versão:', 'Fornecedor:'],
+  ['Найдено', 'Версия:', 'Издатель:'],
+  ['已找到', '版本:', '发布者:'],
+  ['找到', '版本:', '發行者:'],
+] as const;
+
+type ShowIdentity = { version: string; publisher: string };
+type CheckedShow = ShowIdentity | { error: string };
+
+function checkShowIdentity(
+  show: ReturnType<typeof wingetShow>, id: string, publisher: string | undefined,
+): CheckedShow {
+  if (show.exitCode !== 0) {
+    // WinGet exposes locale-independent HRESULTs even when every line is localized.
+    switch ((show.exitCode ?? 0) >>> 0) {
+      case 0x8a150046: return { error: 'AGREEMENT_REQUIRED' };
+      case 0x8a150014: return { error: 'PACKAGE_NOT_FOUND' };
+      default: return { error: 'WINGET_SHOW_FAILED' };
+    }
+  }
+  const lines = show.output.split(/[\r\n]+/).map(line =>
+    line.replace(/\u001b\[[0-9;]*m/g, '').replace(/\u00a0/g, ' ').trimEnd(),
+  );
+  // WinGet renders name [id], then the version and publisher fields before
+  // any free-form description. Never search the description for identity.
+  // Redirected progress uses carriage returns, spinner cells and byte counts.
+  // An arbitrary diagnostic or a description cannot introduce a second header.
+  const progress = /^[\s0-9.,/%\\|\-\u2580-\u259f]*$/;
+  const index = lines.findIndex(line => !progress.test(line.replace(/\b(?:[KMGT]i?B|B)\b/g, '')));
+  const header = lines[index];
+  if (!header?.endsWith(` [${id}]`)) return { error: 'PACKAGE_NOT_FOUND' };
+  const versionLine = lines[index + 1] ?? '', publisherLine = lines[index + 2] ?? '';
+  for (const [found, versionLabel, publisherLabel] of wingetShowLabels) {
+    if (!header.startsWith(found + ' ') || !versionLine.startsWith(versionLabel + ' ') ||
+        !publisherLine.startsWith(publisherLabel + ' ')) continue;
+    const version = versionLine.slice(versionLabel.length + 1);
+    const actualPublisher = publisherLine.slice(publisherLabel.length + 1);
+    if (!/^[0-9]+(?:\.[0-9]+){1,3}(?:-[A-Za-z0-9.-]+)?$/.test(version) || version.length > 64)
+      return { error: 'WINGET_SHOW_FAILED' };
+    if (!publisher || actualPublisher.toLowerCase() !== publisher.toLowerCase()) return { error: 'PUBLISHER_MISMATCH' };
+    return { version, publisher: actualPublisher };
+  }
+  return { error: 'WINGET_SHOW_FAILED' };
 }
 
 export class LocalToolSetupManager {
   private readonly running = new Map<
     PluginConnectorId,
-    { child: ChildProcess; output: string }
+    { child: ChildProcess; cancelled: boolean }
   >();
 
   constructor(private readonly deps: SetupManagerDeps) {}
@@ -190,9 +257,8 @@ export class LocalToolSetupManager {
     };
     if (d.setupMode !== 'ALLOWLISTED_WINGET' || d.wingetPackageId === undefined)
       return base;
-    const env = this.deps.env ?? process.env;
     const spawnSyncImpl = this.deps.spawnSyncImpl ?? spawnSync;
-    const winget = locateWinget(env, spawnSyncImpl);
+    const winget = locateWinget(this.deps.systemDirectory, spawnSyncImpl);
     if (winget === null)
       return { ...base, winget: { available: false, error: 'WINGET_NOT_FOUND' } };
     if (det.installed) {
@@ -203,7 +269,8 @@ export class LocalToolSetupManager {
       };
     }
     const show = wingetShow(winget, d.wingetPackageId, false, spawnSyncImpl);
-    if (agreementText(show.output) && !/found/i.test(show.output)) {
+    const meta = checkShowIdentity(show, d.wingetPackageId, d.expectedPublisher);
+    if ('error' in meta && meta.error === 'AGREEMENT_REQUIRED') {
       return {
         ...base,
         winget: {
@@ -215,16 +282,14 @@ export class LocalToolSetupManager {
         },
       };
     }
-    const meta = parseShowMetadata(show.output);
-    if (meta.name === undefined && !/found/i.test(show.output)) {
+    if ('error' in meta) {
       return {
         ...base,
         winget: {
           available: true,
           packageId: d.wingetPackageId,
           source: 'winget',
-          error:
-            show.exitCode !== 0 ? 'WINGET_SHOW_FAILED' : 'PACKAGE_NOT_FOUND',
+          error: meta.error,
         },
       };
     }
@@ -253,10 +318,11 @@ export class LocalToolSetupManager {
     if (d.setupMode !== 'ALLOWLISTED_WINGET' || d.wingetPackageId === undefined)
       return { state: 'open-download' };
     if (this.running.has(connectorId)) return { state: 'busy' };
+    if (!consent) return { state: 'agreement-required' };
     const env = this.deps.env ?? process.env;
     const spawnImpl = this.deps.spawnImpl ?? spawn;
     const spawnSyncImpl = this.deps.spawnSyncImpl ?? spawnSync;
-    const winget = locateWinget(env, spawnSyncImpl);
+    const winget = locateWinget(this.deps.systemDirectory, spawnSyncImpl);
     if (winget === null)
       return { state: 'failed', error: 'WINGET_NOT_FOUND' };
 
@@ -264,18 +330,8 @@ export class LocalToolSetupManager {
     // offering install — the expected publisher must match, and agreement
     // requirements surface to the human instead of being accepted silently.
     const show = wingetShow(winget, d.wingetPackageId, consent, spawnSyncImpl);
-    if (agreementText(show.output) && !consent)
-      return { state: 'agreement-required' };
-    const meta = parseShowMetadata(show.output);
-    if (d.expectedPublisher !== undefined) {
-      const pub = meta.publisher ?? '';
-      if (pub.toLowerCase() !== d.expectedPublisher.toLowerCase())
-        return {
-          state: 'failed',
-          error: 'PUBLISHER_MISMATCH',
-          output: show.output.slice(0, 2000),
-        };
-    }
+    const meta = checkShowIdentity(show, d.wingetPackageId, d.expectedPublisher);
+    if ('error' in meta) return { state: 'failed', error: meta.error };
 
     const args = [
       'install',
@@ -284,6 +340,8 @@ export class LocalToolSetupManager {
       '-e',
       '--source',
       'winget',
+      '--version',
+      meta.version,
     ];
     if (d.installScope !== undefined) args.push('--scope', d.installScope);
     if (consent)
@@ -296,12 +354,13 @@ export class LocalToolSetupManager {
       cancelled: boolean;
     }>((resolve) => {
       const child = spawnImpl(winget, args, {
+        cwd: win32.dirname(winget),
         windowsHide: true,
         env: { ...env },
       });
       let output = '';
       let settled = false;
-      const entry = { child, output: '' };
+      const entry = { child, cancelled: false };
       this.running.set(connectorId, entry);
       const timer = setTimeout(() => {
         if (!settled) {
@@ -318,7 +377,6 @@ export class LocalToolSetupManager {
       const onData = (chunk: Buffer | string) => {
         output += String(chunk);
         if (output.length > OUTPUT_CAP) output = output.slice(0, OUTPUT_CAP);
-        entry.output = output;
       };
       child.stdout?.on('data', onData);
       child.stderr?.on('data', onData);
@@ -334,7 +392,7 @@ export class LocalToolSetupManager {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        const cancelled = this.running.get(connectorId)?.output === 'CANCELLED';
+        const cancelled = entry.cancelled;
         this.running.delete(connectorId);
         resolve({ code, output: output.slice(0, OUTPUT_CAP), timedOut: false, cancelled });
       });
@@ -344,8 +402,6 @@ export class LocalToolSetupManager {
     if (result.timedOut)
       return { state: 'failed', error: 'WINGET_TIMEOUT', output: result.output };
     if (result.code !== 0) {
-      if (agreementText(result.output) && !consent)
-        return { state: 'agreement-required', output: result.output };
       return {
         state: 'failed',
         error: 'WINGET_EXIT_' + String(result.code),
@@ -365,7 +421,7 @@ export class LocalToolSetupManager {
   cancel(connectorId: PluginConnectorId): void {
     const entry = this.running.get(connectorId);
     if (entry === undefined) return;
-    entry.output = 'CANCELLED';
+    entry.cancelled = true;
     try {
       entry.child.kill();
     } catch {

@@ -529,12 +529,13 @@ export class TelegramChannel {
         const data = await this.deps.store.committedSnapshot();
         if (!current()) return;
         const turn = data.turns.find(t => t.id === turnId);
+        if (turn?.localOnlyHistory) return;
         if (turn?.status !== 'completed') {
           if (turn?.status === 'failed') await this.sendCaptured(owned.lease, chatId, 'MuxBot could not finish this request. Check MuxCode on your PC.', false, current);
           return;
         }
         const message = data.conversations.find(c => c.botId === owned.botId)?.messages.find(m => m.turnId === turnId && m.role === 'assistant');
-        if (!message?.text.trim()) return;
+        if (!message?.text.trim() || message.localOnlyHistory) return;
         await this.deps.store.markDelivery(owned.botId, message.id, { channel: 'telegram', target: chatId, state: 'pending' });
         if (!current()) return;
         const sent = await this.sendCaptured(owned.lease, chatId, brief(message.text), false, current);

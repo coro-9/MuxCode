@@ -329,11 +329,12 @@ test('production provisioning requires configured source and qualified installer
     now: () => x.f.now,
   };
   const env = { platform: 'win32', execPath: x.mainExe, isPackaged: true, version: '1.0.0', powershellExecutable: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', systemRoot: 'C:\\Windows' };
-  const provisioned = deriveInstalledUpdateProvisioning(env, io);
-  // GITHUB_UPDATE_SOURCE is null in this tree, so derivation must fail closed.
-  assert.equal(provisioned, null);
+  // Ordinary callbacks cannot stand in for the protected installer authority.
+  const legacyTrust = { installationId: x.identity.installationId, updaterSha256: 'b'.repeat(64),
+    updaterCertificateSha256: 'c'.repeat(64), clock: io.now, witness: io.witness(), allowInitialize: true };
+  assert.equal(deriveInstalledUpdateProvisioning(env, io, legacyTrust), null);
   for (const bad of [{ platform: 'linux' }, { isPackaged: false }, { version: '0.1.0-beta.13.19-review' }, { version: 'v1.0.0' }])
-    assert.equal(deriveInstalledUpdateProvisioning({ ...env, ...bad }, io), null);
+    assert.equal(deriveInstalledUpdateProvisioning({ ...env, ...bad }, io, legacyTrust), null);
 });
 
 test('release-sign tool round-trips a TEST-only envelope and verify self-checks', async () => {
@@ -443,7 +444,7 @@ test('actual MAIN shutdown block applies only after successful final persistence
   const begin=source.indexOf('          let automaticApplySafe = true;'),end=source.indexOf('        })()',begin);
   assert.ok(begin>0&&end>begin);
   const body=source.slice(begin,end),AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor;
-  for(const failure of ['none','persistence','service']){
+  for(const failure of ['none','persistence','service','authority']){
     const events:string[]=[];const ok=async()=>{};
     const dependencies:any={
       updateBarrier:{commitShutdown(){events.push('commit-shutdown');}},
@@ -452,11 +453,18 @@ test('actual MAIN shutdown block applies only after successful final persistence
       muxBoost:{dispose:async()=>{events.push('settle-service');if(failure==='service')throw Error('failed');},killOnExit(){}},restrictedMuseLanes:new Map(),
       runtimes:{},providers:{dispose:ok},mainWindow:{isDestroyed:()=>false},
       persistence:{flush:async()=>{events.push('final-persistence');if(failure==='persistence')throw Error('failed');}},updatePersistencePending:0,
+      updateProvisioning:Promise.resolve({asynchronous:{settleForShutdown:async()=>{
+        events.push('settle-update-authority');
+        if(failure==='authority')throw Error('failed');
+      }}}),
       updateDriver:{exitApplyCommit:()=>()=>events.push('apply')},
     };
     await new AsyncFunction(...Object.keys(dependencies),body)(...Object.values(dependencies));
     assert.equal(events.includes('apply'),failure==='none');
-    if(failure==='none')assert.ok(events.indexOf('apply')>events.indexOf('final-persistence'));
+    if(failure==='none'){
+      assert.ok(events.indexOf('settle-update-authority')>events.indexOf('final-persistence'));
+      assert.ok(events.indexOf('apply')>events.indexOf('settle-update-authority'));
+    }
   }
 });
 

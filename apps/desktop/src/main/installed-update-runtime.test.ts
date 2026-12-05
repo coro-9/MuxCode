@@ -109,10 +109,12 @@ test('legacy version-bound ledger is refused without reset or migration',async()
   const x=fixture(),legacy={...x.f.ledger.read(),binding:githubUpdateBinding(x.f.source,JSON.stringify(x.capabilities().identity))};x.f.setRecord(legacy);
   assert.equal((await x.controller().check(x.current)).state,'blocked');assert.deepEqual(x.f.ledger.read(),legacy);assert.equal(x.f.requests.length,0);
 });
-test('production factory remains unconfigured and touches no installed capabilities',async()=>{
+test('production factory without a MAIN barrier stays disabled and touches no installed capabilities',async()=>{
   const x=fixture();let calls=0;
   const cap=new Proxy({} as WindowsInstalledUpdateProvisioning,{get(){calls++;throw Error('NO ACCESS');},ownKeys(){calls++;throw Error('NO ACCESS');}});
-  const c=createPublisherInstalledUpdateController(cap);assert.equal((await c.check(()=>true)).state,'unconfigured');assert.equal(calls,0);assert.equal(x.f.requests.length,0);assert.deepEqual(fs.readdirSync(x.root),[]);
+  const c=createPublisherInstalledUpdateController(cap);
+  assert.deepEqual(await c.check(()=>true),{state:'disabled',reason:'installed-security-capability-unconfigured'});
+  assert.equal(calls,0);assert.equal(x.f.requests.length,0);assert.deepEqual(fs.readdirSync(x.root),[]);
 });
 test('invalid installed native capability yields disabled zero-network state',async()=>{
   const x=fixture(),cap=x.capabilities();cap.native!.assertProtectedDirectory=()=>{throw Error('SYNTHETIC_ACL_UNAVAILABLE');};

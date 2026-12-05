@@ -13,6 +13,8 @@ import {
   type PluginConnectorId,
 } from '@muse-code-desktop/shared-contracts';
 
+import { oauthErrorCode } from './oauth-errors.js';
+
 const POLL_MIN_INTERVAL_MS = 5_000;
 const DEVICE_CODE_TIMEOUT_MS = 15_000;
 
@@ -47,6 +49,7 @@ interface TokenResponse {
 /** Grant metadata carried beside the access token so the store can persist
  * a refresh-capable credential envelope (host-side only). */
 export interface GrantTokenMeta {
+  readonly clientId?: string;
   readonly refreshToken?: string;
   readonly expiresAt?: number;
   readonly scope?: string;
@@ -126,7 +129,7 @@ async function postForm(
     return payload;
   } catch (e) {
     if (signal.aborted) throw new Error('PLUGIN_DEVICE_CANCELLED');
-    if (e instanceof Error && /^PLUGIN_[A-Z_0-9]+$/.test(e.message)) throw e;
+    if (e instanceof Error && /^PLUGIN_DEVICE_(?:BAD_RESPONSE|HTTP_[1-5][0-9]{2})$/.test(e.message)) throw e;
     throw new Error('PLUGIN_DEVICE_REQUEST_FAILED');
   } finally {
     clearTimeout(timer);
@@ -199,7 +202,7 @@ export class DeviceFlowManager {
     if (typeof body.error === 'string' && body.error !== '')
       throw new Error(
         'PLUGIN_DEVICE_' +
-          body.error.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60),
+          oauthErrorCode(body.error).toUpperCase(),
       );
     const deviceCode =
       typeof body.device_code === 'string' ? body.device_code : null;
@@ -267,6 +270,7 @@ export class DeviceFlowManager {
     if (session.done) return;
     const spec = PLUGIN_DEVICE_FLOWS[connectorId]!;
     const finish = async (state: 'connected' | 'failed' | 'cancelled', error?: string) => {
+      if (session.done || this.sessions.get(connectorId) !== session) return;
       session.done = true;
       this.sessions.delete(connectorId);
       if (state === 'failed' && error !== undefined)
@@ -298,6 +302,7 @@ export class DeviceFlowManager {
       await finish('failed', message);
       return;
     }
+    if (session.done || this.sessions.get(connectorId) !== session) return;
     if (typeof tokenPayload.access_token === 'string' && tokenPayload.access_token !== '') {
       try {
         const meta: GrantTokenMeta = {
@@ -320,11 +325,8 @@ export class DeviceFlowManager {
           Object.keys(meta).length > 0 ? meta : undefined,
         );
         await finish('connected');
-      } catch (e) {
-        await finish(
-          'failed',
-          e instanceof Error ? e.message : 'PLUGIN_TOKEN_STORE_FAILED',
-        );
+      } catch {
+        await finish('failed', 'PLUGIN_TOKEN_STORE_FAILED');
       }
       return;
     }
@@ -341,7 +343,7 @@ export class DeviceFlowManager {
     await finish(
       'failed',
       'PLUGIN_DEVICE_' +
-        (error !== '' ? error.toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 60) : 'DENIED'),
+        (error !== '' ? oauthErrorCode(error).toUpperCase() : 'DENIED'),
     );
   }
 }

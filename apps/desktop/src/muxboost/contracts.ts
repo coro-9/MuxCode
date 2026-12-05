@@ -150,6 +150,7 @@ export type MemoryCategory =
   | "CURRENT_STATE"
   | "OPEN_QUESTION";
 export interface MemoryItem {
+  providerContextVersion?: 1;
   subject?: string;
   resolvedAt?: string;
   id: string;
@@ -179,6 +180,7 @@ export interface LocalOriginalAcceptance {
   pendingRegistryCleanup?: boolean;
 }
 export interface LocalMessage {
+  localOnlyHistory?: 'legacy';
   originalSubmission?: LocalOriginalAcceptance;
   attachmentReceipts?: LocalOriginalReceipt[];
   actionResults?: import("./local-action-contracts.js").LocalActionResult[];
@@ -190,6 +192,7 @@ export interface LocalMessage {
   at: string;
 }
 export interface LocalThread {
+  providerContextVersion?: 1;
   id: string;
   projectId: string | null;
   messages: LocalMessage[];

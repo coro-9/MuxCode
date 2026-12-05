@@ -27,6 +27,7 @@ export class MainLocalChat {
       id: thread.id, projectId: thread.projectId ?? 'muxboost-no-project',
       localBackend: {kind: 'muxboost-local', modelId: 'high', threadId: thread.id},
       title: thread.messages.find(m => m.role === 'user')?.text.slice(0, 72) || 'MU-1',
+      ...(thread.messages.some(m => m.localOnlyHistory) ? {legacyContext: true as const} : {}),
       createdAt: at, updatedAt: at, lastActivityAt: thread.messages.at(-1)?.at ?? at,
       pinned: false, archived: false, messages: [], attachments: [],
     };

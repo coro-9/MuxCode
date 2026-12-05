@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EventEmitter } from 'node:events';
+import childProcess from 'node:child_process';
+import { deriveInstalledUpdateProvisioningAsync } from './update-provisioning.js';
 import { updateFixture } from './app-updates.fixture.js';
 import { AppUpdateController } from './app-updates.js';
 import { registerAppUpdateIpc } from './app-update-ipc.js';
 import { createAutomaticUpdateDriver } from './update-auto.js';
-import { openQualifiedWindowsUpdateTrustAsync } from './update-trust-client.js';
 const turn=()=>new Promise<void>(r=>setImmediate(r));
 function latch(){let release!:()=>void;const wait=new Promise<void>(r=>release=r);return{wait,release};}
 function fixture(){
@@ -82,4 +83,16 @@ test('disposing automatic driver during async factory cannot start work after sh
   const x=fixture(),gate=latch(),driver=createAutomaticUpdateDriver({controller:async()=>{await gate.wait;return x.controller;},running:()=>true});
   driver.begin();driver.dispose();gate.release();await turn();assert.equal(x.state.observations,0);assert.equal(x.f.requests.length,0);assert.equal(driver.exitApplyCommit(),null);
 });
-test('unprovisioned production async native factory remains disabled',async()=>assert.equal(await openQualifiedWindowsUpdateTrustAsync(),null));
+test('a missing protected Windows authority disables asynchronous provisioning without contacting the enrolled service',async t=>{
+  let calls=0;
+  t.mock.method(childProcess,'execFile',(...args: unknown[])=>{
+    calls++;
+    const complete=args.at(-1) as Function;
+    complete(Object.assign(Error('synthetic missing authority'),{code:1}),Buffer.alloc(0),Buffer.alloc(0));
+    return {};
+  });
+  const result=await deriveInstalledUpdateProvisioningAsync({platform:'win32',isPackaged:true,version:'1.0.2',
+    execPath:'C:\\fixture\\app-1.0.2\\muxcode.exe',powershellExecutable:'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',systemRoot:'C:\\Windows'});
+  assert.equal(result,null);
+  if(process.platform==='win32')assert.equal(calls,1);
+});

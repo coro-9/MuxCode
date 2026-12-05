@@ -674,6 +674,7 @@ export class PersonalChannels {
       ?.messages.find((m) => m.id === messageId);
     if (message === undefined || (message.role !== 'assistant' && message.role !== 'user'))
       throw new PersonalValidationError('not-found', 'That message cannot be delivered.');
+    if (message.localOnlyHistory) throw new PersonalValidationError('permission', 'This historical message is available only on this device because its data source cannot be verified.');
     const text = message.text.trim();
     if (text === '') throw new PersonalValidationError('invalid-input', 'Nothing to deliver.');
     const emit = () => this.deps.onEvent?.();

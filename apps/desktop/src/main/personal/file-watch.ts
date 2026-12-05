@@ -361,7 +361,7 @@ export class PersonalFileWatches {
       const data = await this.deps.store.committedSnapshot();
       for (const task of data.tasks) {
         const grant = task.watchGrant, follow = grant?.followUp;
-        if (!task.enabled || !grant || !follow) continue;
+        if (!task.enabled || task.localOnlyPrompt || !grant || !follow) continue;
         const now = this.deps.now?.() ?? Date.now();
         if (now >= Date.parse(follow.expiresAt)) {
           this.disarm(task.id);

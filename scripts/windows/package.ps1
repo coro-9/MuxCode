@@ -87,6 +87,12 @@ function Assert-SquirrelReleaseBinding {
     throw 'Squirrel RELEASES package SHA1 does not match'
   }
 }
+if ($candidateVersion -match '^\d+\.\d+\.\d+$') {
+  & node (Join-Path $PSScriptRoot 'verify-publisher-oauth.mjs') (Join-Path $root 'apps\desktop\package.json')
+  if ($LASTEXITCODE -ne 0) { throw 'Publisher OAuth preflight failed before packaging.' }
+  & node (Join-Path $PSScriptRoot 'protected-update-launcher.mjs') ('muse_code_desktop_windows-'+$candidateVersion+'-full.nupkg')
+  if ($LASTEXITCODE -ne 0) { throw 'The prior signed package is needed for launcher continuity. See docs/RELEASE_PROCESS.md.' }
+}
 # Capture declared source bytes and selected manifests before the build. Never
 # infer dirty working-tree identity or provider qualification from Git HEAD.
 $provenanceJson = & node (Join-Path $PSScriptRoot 'release-provenance.mjs')
@@ -132,7 +138,7 @@ try {
 $packages = @(Get-ChildItem -LiteralPath (Join-Path $packageRun 'make') -Recurse -File -Filter 'muse_code_desktop_windows-*-full.nupkg' -ErrorAction Stop)
 if ($packages.Count -ne 1) { throw 'Expected one current-run Squirrel full package' }
 $nupkg = $packages[0]
-Invoke-Checked { & (Join-Path "$PSScriptRoot" 'validate-packaged-app.ps1') -AppDir $packagedDir.FullName -NupkgPath $nupkg.FullName }
+Invoke-Checked { & (Join-Path "$PSScriptRoot" 'validate-packaged-app.ps1') -AppDir $packagedDir.FullName -NupkgPath $nupkg.FullName -RawMakerOutput }
 $releasesPath = Join-Path $nupkg.DirectoryName 'RELEASES'
 Assert-SquirrelReleaseBinding -PackagePath $nupkg.FullName -MetadataPath $releasesPath
 # Preserve the raw current-run maker artifacts. Derive into fresh sibling trees.

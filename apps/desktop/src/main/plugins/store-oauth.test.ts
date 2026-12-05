@@ -6,7 +6,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { spawn } from 'node:child_process';
@@ -52,6 +53,7 @@ describe('plugin connect dispatch + product registration', () => {
       undefined,
       undefined,
       { MUXCODE_GMAIL_CLIENT_ID: 'env-client-id' },
+      { isPackaged: false },
     );
     try {
       const gmail = (await store.list()).find((s) => s.id === 'gmail')!;
@@ -79,6 +81,7 @@ describe('plugin connect dispatch + product registration', () => {
         opened.push(u);
       },
       { MUXCODE_GMAIL_CLIENT_ID: 'env-client-id' },
+      { isPackaged: false },
     );
     try {
       const info = await store.connectStart('gmail');
@@ -109,6 +112,7 @@ describe('plugin connect dispatch + product registration', () => {
       undefined,
       undefined,
       {},
+      { isPackaged: false },
     );
     try {
       await assert.rejects(
@@ -152,6 +156,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       // Grant arrives expired → the lazy probe refreshes before probing.
@@ -201,6 +206,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_GOOGLE_CLIENT_ID: 'google-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('gmail', 'gmail-access', {
@@ -246,6 +252,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('drive', 'live-access');
@@ -290,6 +297,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       {},
+      { isPackaged: false },
     );
     try {
       await store.configureApp('drive', 'g-cid', 'drive-secret');
@@ -320,6 +328,7 @@ describe('plugin grant envelope + refresh', () => {
           reopened.push(u);
         },
         {},
+        { isPackaged: false },
       );
       const info = await store2.connectStart('drive');
       assert.equal(info.state, 'awaiting-user');
@@ -352,6 +361,7 @@ describe('plugin grant envelope + refresh', () => {
         undefined,
         undefined,
         env,
+        { isPackaged: false },
       );
       try {
         await store.storeGrant('gmail', 'old', {
@@ -396,6 +406,7 @@ describe('plugin grant envelope + refresh', () => {
       // No MUXCODE_GOOGLE_CLIENT_SECRET in env → the DEV-configured secret
       // in the encrypted vault supplies the exchange instead.
       {},
+      { isPackaged: false },
     );
     try {
       await store.configureApp('gmail', 'g-cid', 'desktop-issued-secret');
@@ -479,6 +490,7 @@ describe('plugin grant envelope + refresh', () => {
         opened.push(u);
       },
       {},
+      { isPackaged: false },
     );
     try {
       await store.configureApp('gmail', 'shared-cid', 'shared-secret');
@@ -552,6 +564,24 @@ describe('plugin grant envelope + refresh', () => {
     }
   });
 
+  it('older profiles lose only unsafe refresh diagnostics, including when no grant remains', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'mux-plugins-privacy-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const path = join(dir, 'plugin-config.json');
+    const config = { clientIds: {}, verified: {}, futureField: { retain: true }, probeFailedAt: {
+      gmail: { at: '2026-01-01', kind: 'auth', reason: 'invalid_grant: synthetic@example.invalid' },
+      drive: { at: '2026-01-02', reason: 'custom-provider-value' },
+    } };
+    await writeFile(path, JSON.stringify(config));
+    const store = new PluginStore(dir, createMemoryVault(), () => {}, stubFetch(() => { throw Error('unexpected request'); }),
+      'os', absentLocalTool, undefined, undefined, {}, {isPackaged:true});
+    await store.list();
+    const disk = JSON.parse(await readFile(path, 'utf8'));
+    config.probeFailedAt.gmail.reason = 'invalid_grant';
+    config.probeFailedAt.drive.reason = 'provider_error';
+    assert.deepEqual(disk, config);
+  });
+
   it('a revoked grant surfaces needs-attention after refresh fails', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'mux-plugins-'));
     const store = new PluginStore(
@@ -563,7 +593,7 @@ describe('plugin grant envelope + refresh', () => {
           ? jsonResponse(
               {
                 error: 'invalid_grant',
-                error_description: 'Token has been expired or revoked.',
+                error_description: 'synthetic@example.invalid with test-only refresh diagnostics',
               },
               400,
             )
@@ -574,6 +604,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('drive', 'old-access', {
@@ -586,12 +617,9 @@ describe('plugin grant envelope + refresh', () => {
       // The provider rejected the refresh — reconnect-required, not a
       // transient probe problem.
       assert.equal(state.attention, 'auth');
-      // The sanitized provider reason is persisted and surfaced so the card
-      // (and diagnostics) can say exactly what the provider rejected.
-      assert.equal(
-        state.attentionReason,
-        'invalid_grant: Token has been expired or revoked.',
-      );
+      assert.equal(state.attentionReason, 'invalid_grant');
+      assert.doesNotMatch(JSON.stringify(state), /synthetic@example|refresh diagnostics/);
+      assert.doesNotMatch(await readFile(join(dir, 'plugin-config.json'), 'utf8'), /synthetic@example|refresh diagnostics/);
     } finally {
       await store.forget('drive');
       await rm(dir, { recursive: true, force: true });
@@ -616,6 +644,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('drive', 'old-access', {
@@ -655,6 +684,7 @@ describe('plugin grant envelope + refresh', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('drive', 'old-access', {
@@ -697,6 +727,7 @@ describe('plugin secrets + hybrid excel', () => {
       undefined,
       undefined,
       { MUXCODE_DRIVE_CLIENT_ID: 'ms-cid' },
+      { isPackaged: false },
     );
     try {
       await store.storeGrant('drive', 'secret-access-value', {
@@ -750,6 +781,7 @@ describe('plugin secrets + hybrid excel', () => {
       fakeSpawn,
       undefined,
       {},
+      { isPackaged: false },
     );
     try {
       const excel = (await store.list()).find((s) => s.id === 'excel')!;
@@ -795,7 +827,6 @@ describe('drive write tools, clauses and scope gate', () => {
         if (u === 'https://www.googleapis.com/drive/v3/about?fields=user')
           return jsonResponse({ user: { displayName: 'Ada Drive', emailAddress: 'ada@x.com' } });
         if (u.includes('/export?mimeType=')) return new Response('exported document text', { status: 200 });
-        if (u.includes('alt=media')) return new Response('downloaded text body', { status: 200 });
         seen.push({
           url: u,
           method: String(init.method ?? 'GET'),
@@ -804,6 +835,7 @@ describe('drive write tools, clauses and scope gate', () => {
         });
         const custom = onRequest?.(seen[seen.length - 1]!);
         if (custom != null) return custom;
+        if (u.includes('alt=media')) return new Response('downloaded text body', { status: 200 });
         if ((init.method ?? 'GET') === 'DELETE') return new Response(null, { status: 204 });
         return jsonResponse({ id: 'new-file-id', name: 'Doc', mimeType: 'application/vnd.google-apps.document', webViewLink: 'https://docs.google.com/d/x' });
       }),
@@ -812,6 +844,7 @@ describe('drive write tools, clauses and scope gate', () => {
       undefined,
       undefined,
       {},
+      { isPackaged: false },
     );
     await store.storeGrant('drive', 'drive-access', { refreshToken: 'dr', expiresAt: Date.now() + 3_600_000, scope });
     await waitForProbe(store, 'drive');
@@ -956,6 +989,52 @@ describe('drive write tools, clauses and scope gate', () => {
       await store.forget('drive');
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('Drive edited copy reads only after approval, verifies the bounded snapshot, then POSTs once with never-trimmed original bytes', async () => {
+    const source = Buffer.from('\ufeffOriginal.  \r\n  \r\n');
+    const base = {id:'f1',name:'one.txt',mimeType:'text/plain',version:'7',size:String(source.length),
+      sha256Checksum:createHash('sha256').update(source).digest('hex'),trashed:false,capabilities:{canCopy:true,canDownload:true}};
+    let mode = 'ok', metadataCalls = 0;
+    const negative = ['stale','partial','invalid','oversize','copy-denied','download-denied','wrong-digest','no-version','wrong-name'];
+    const {store,seen,dir} = await driveFixture(DRIVE_SCOPE, s => {
+      const bytes = mode === 'invalid' ? Buffer.from([0xc3,0x28]) : source;
+      if (s.url.includes('alt=media')) return new Response(mode==='partial' ? bytes.subarray(0,3) : bytes);
+      if (s.method === 'GET' && s.url.includes('sha256Checksum')) {
+        metadataCalls++;
+        return jsonResponse({...base, ...(mode==='stale'&&metadataCalls===2?{version:'8'}:{}),
+          size:mode==='oversize'?'40001':String(bytes.length),sha256Checksum:mode==='wrong-digest'?'0'.repeat(64):createHash('sha256').update(bytes).digest('hex'),
+          ...(mode==='no-version'?{version:undefined}:{}), ...(mode==='wrong-name'?{name:'different'}:{}),
+          capabilities:{canCopy:mode!=='copy-denied',canDownload:mode!=='download-denied'}});
+      }
+      return null;
+    });
+    try {
+      const args = {fileId:'f1',sourceName:'one.txt',name:'two.txt',content:'More  '};
+      const stage = () => store.requestWrite('drive','file_copy_append','Create named UTF-8 copy',args);
+      const denied = await stage(); assert.equal((await store.decide(denied.approvalId,'deny')).status,'denied');
+      const card = await stage();
+      assert.equal(metadataCalls,0);
+      assert.equal(JSON.stringify(card).includes('Original.'),false);
+      assert.equal((await store.decide(card.approvalId,'approve')).status,'executed');
+      const posts = () => seen.filter(s=>s.method==='POST'); assert.equal(posts().length,1);
+      assert.equal(posts()[0]!.url,'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id');
+      assert.ok(posts()[0]!.body.includes(source.toString('utf8')+'More  '+'\r\n--'));
+      assert.equal(seen.some(s=>s.method==='PATCH'),false);
+      for (const content of ['字'.repeat(7000), String.fromCharCode(0xd800)]) {
+        const over = await store.requestWrite('drive','file_copy_append','Create', {...args,content});
+        const result = await store.decide(over.approvalId,'approve');
+        assert.equal(result.result,'PLUGIN_COPY_SOURCE_UNVERIFIED');
+        assert.equal(posts().length,1);
+      }
+      for(mode of negative) {
+        metadataCalls=0; const refused=await stage();
+        const receipt=await store.decide(refused.approvalId,'approve');
+        assert.equal(receipt.status,'failed',mode);
+        assert.equal(receipt.result,'PLUGIN_COPY_SOURCE_UNVERIFIED',mode);
+        assert.equal(posts().length,1,mode);
+      }
+    } finally {await store.forget('drive');await rm(dir,{recursive:true,force:true});}
   });
 
   it('doc_append posts a Docs batchUpdate; media update sends raw content with the arg content-type', async () => {
@@ -1202,6 +1281,7 @@ describe('drive write tools, clauses and scope gate', () => {
       undefined,
       undefined,
       { MUXCODE_GOOGLE_CLIENT_ID: 'google-cid' },
+      { isPackaged: false },
     );
     try {
       // Fresh grant probes clean — then the envelope ages past expiry (as it

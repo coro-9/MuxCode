@@ -1,7 +1,7 @@
 import {conversationCommit,conversationOperation} from './conversation-operation.js';
 import {TASK_STOP_REQUESTED,type TrustedConversationAuthority} from './trusted-conversation-authority.js';
 import {conversationListMetadata,assertRendererConversationPatch} from './conversation-api-minimization.js';
-import {AttachmentScopes} from './attachment-ownership.js';
+import {AttachmentScopes,validateAttachmentPatch} from './attachment-ownership.js';
 import {registerScopedAttachmentIpc} from './scoped-attachment-ipc.js';
 import {pdfService} from './pdf-service.js';
 import {terminalTasks} from './terminal-tasks.js';
@@ -1161,8 +1161,14 @@ export function registerIpcHandlers(
       assertId(id, 'id');
       assertRendererConversationPatch(patch);
       const update = readConversationUpdate(patch);
-      if(update.attachments)for(const attachment of update.attachments){try{if(attachments().describe(attachment).ownerId!==id)throw Error();}catch{throw Error('ATTACH_OWNER');}}
       let reg = await loadReg();
+      if (update.messages && reg.conversations.find(c => c.id === id)?.messages.some(m => m.localOnlyHistory)) {
+        throw new Error('Use the current turn to save messages in this chat. Earlier history stays on this device.');
+      }
+      if (update.attachments) {
+        const current = reg.conversations.find(c => c.id === id);
+        validateAttachmentPatch(id, current?.attachments ?? [], update.attachments, attachments());
+      }
       if (update.draft !== undefined) {
         reg = setDraft(reg, id, update.draft, update.draftRevision);
       }
@@ -1476,7 +1482,7 @@ export function registerIpcHandlers(
               // present BEFORE any host session exists, so the pre-session
               // decision needs no extra primary-model round.
               const eco = await ecoMcp?.serversFor(canonWindows, {
-                initialRequest: reg.drafts[conv.id],
+                initialRequest: conv.legacyContext ? undefined : reg.drafts[conv.id],
               });
               return eco
                 ? host.openSessionWithMcp(runtimePath, eco)

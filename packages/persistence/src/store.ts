@@ -71,12 +71,23 @@ export interface LoadResult<T> {
   readonly quarantined?: string;
 }
 
-export class JsonStore<T extends { version: number }> {
-  /** Bounded recovery: 6 attempts, linear 50ms..300ms backoff (~750ms worst). */
-  private static readonly RENAME_ATTEMPTS = 6;
-  private static readonly RENAME_BASE_MS = 50;
-  private static readonly TRANSIENT_RENAME = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const transientSharingErrors = new Set(['EPERM', 'EBUSY', 'EACCES']);
 
+/** A Windows reader or scanner can briefly prevent an atomic file replacement. */
+export async function retrySharingViolation(replace: () => Promise<void>): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await replace();
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= 6 || !transientSharingErrors.has(code ?? '')) throw error;
+      await new Promise(resolve => setTimeout(resolve, 50 * attempt));
+    }
+  }
+}
+
+export class JsonStore<T extends { version: number }> {
   private readonly fs: PersistenceFs;
 
   constructor(
@@ -140,33 +151,13 @@ export class JsonStore<T extends { version: number }> {
       } catch {
         // No previous valid state — nothing to back up.
       }
-      await this.replace(tmp);
+      await retrySharingViolation(() => this.fs.rename(tmp, this.filePath));
     } catch (error) {
       // Never strand a temp file; the destination keeps its last-good state.
       await this.fs.rm(tmp, { force: true }).catch(() => undefined);
       if (isPersistenceError(error)) throw error;
       const code = (error as NodeJS.ErrnoException).code;
       throw new PersistenceError('save', this.filePath, typeof code === 'string' ? code : undefined, error);
-    }
-  }
-
-  /**
-   * Windows transient sharing violations (AV scan, indexer, a competing
-   * process' reader without delete-sharing) commonly surface as EPERM /
-   * EBUSY / EACCES at the atomic replace boundary. Bounded linear backoff —
-   * permanent or unrelated errors fail immediately.
-   */
-  private async replace(tmp: string): Promise<void> {
-    const max = JsonStore.RENAME_ATTEMPTS;
-    for (let attempt = 0; attempt < max; attempt++) {
-      try {
-        await this.fs.rename(tmp, this.filePath);
-        return;
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (attempt === max - 1 || !JsonStore.TRANSIENT_RENAME.has(code ?? '')) throw error;
-        await new Promise((r) => setTimeout(r, Math.min(JsonStore.RENAME_BASE_MS * (attempt + 1), 300)));
-      }
     }
   }
 

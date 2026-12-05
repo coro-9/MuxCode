@@ -6,6 +6,7 @@
 // surface, no shell, no second permission system — the bot's existing
 // connectorIds grant and the approved file roots are the authority.
 
+import { workspaceWriteOperation, workspaceWriteStatus, workspaceWriteMessage } from '../plugins/workspace-policy.js';
 import type { PersonalBot, PersonalReactionEmoji, PersonalToolReceipt } from '../../personal/contracts.js';
 import { directMailTask } from './mail-task.js';
 import { affirmativeCapability, capabilityAuthorityText, capabilityCommandSource, connectorWriteAllowed, isCapabilityContinuation, RESEARCH_BUDGET, RESEARCH_INTENT_RE, RESEARCH_SCHOLAR_EXCLUDE_RE, type ResearchBudget } from './capability-admission.js';
@@ -104,7 +105,7 @@ export type PersonalCapabilityIntent =
       readonly kind: 'drive';
       readonly op:
         | 'list' | 'search' | 'read' | 'compare'
-        | 'create' | 'upload' | 'rename' | 'move' | 'append' | 'copy'
+        | 'create' | 'upload' | 'rename' | 'move' | 'append' | 'copy' | 'copy-append'
         | 'trash' | 'restore' | 'purge'
         | 'help';
       readonly limit?: number;
@@ -476,6 +477,15 @@ function detectCapabilityCandidate(userText: string): PersonalCapabilityIntent |
   // explicit verb; bare "drive" chatter stays a list.
   if (driveMentioned(text)) {
     const name = driveFileName(original);
+    // This separate, fully named command authorizes creating one NEW file.
+    // Parse its literal suffix before action words inside the suffix.
+    const copyHead = /^(?:copy Google Drive|انسخ (?:من )?(?:Google Drive|جوجل درايف|قوقل درايف))\s+"/iu;
+    if (copyHead.test(original.trim()) && /"\s*(?:and append|وأضف|واضف)\s*:/iu.test(original)) {
+      const ask = /^(?:copy Google Drive|انسخ (?:من )?(?:Google Drive|جوجل درايف|قوقل درايف))\s+"([^"\r\n]{1,120})"\s+(?:as|باسم)\s+"([^"\r\n]{1,120})"\s+(?:and append|وأضف|واضف)\s*:[ \t]?([\s\S]+)$/iu.exec(original.trimStart());
+      const addition = ask ? ask[3]! + userText.slice(userText.trimEnd().length) : '';
+      if (!ask || addition.length > 20000 || !addition.trim()) return {kind:'drive',op:'help'};
+      return {kind:'drive',op:'copy-append',name:ask[1]!,newName:ask[2]!,text:addition};
+    }
     const digits = /(\d{1,2})\s*(?:files?|items?|ملفات|ملف|عناصر|عنصر)/i.exec(text)
       ?? /\b(\d{1,2})\b/.exec(text);
     const word = /\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)\b|واحدة?|اثنين|اثنان|ثلاثة?|أربعة|اربعة|أربع|خمسة?|ستة?|سبعة?|ثمانية|ثماني|تسعة?|عشرة?/i.exec(text);
@@ -692,6 +702,8 @@ export interface PersonalConnectorTools {
 }
 
 export interface PersonalCapabilityDeps {
+  /** Production Workspace content is displayed by the native Plugins viewer. */
+  readonly googleLocalView?: boolean;
   readonly mail: PersonalMailReader | null;
   readonly web: PersonalWebTools | null;
   readonly files: PersonalFileTools | null;
@@ -1682,7 +1694,7 @@ const DRIVE_EXPORT_MIME: Record<string, string> = {
 const DRIVE_TEXT_MIME_RE = /^(?:text\/|application\/(?:json|rtf|xml)|application\/x-)/i;
 const DRIVE_CONTENT_CAP = 40_000;
 
-function driveFilesOf(data: unknown): DriveFileRef[] {
+export function driveFilesOf(data: unknown): DriveFileRef[] {
   const files = (data as { files?: unknown } | null)?.files;
   if (!Array.isArray(files)) return [];
   return files
@@ -1736,6 +1748,8 @@ async function driveResolve(
   const tool = opts.trashed === true ? 'files_search_trash' : 'files_search';
   const r = await tools.readTool('drive', tool, { query: name.slice(0, 120), pageSize: 20 });
   const files = driveFilesOf(r.data);
+  if (!opts.loose && (r.truncated || (r.data as {nextPageToken?:unknown} | null)?.nextPageToken))
+    throw new PersonalCapabilityError('DRIVE_AMBIGUOUS', 'The complete set of matching Drive files could not be checked. Use a more specific name.');
   const exact = files.filter((f) => driveNormName(f.name) === driveNormName(name));
   let candidates = exact.length > 0 ? exact : opts.loose === true ? files.filter((f) => driveNormName(f.name).includes(driveNormName(name))) : [];
   // An owner-named containing folder scopes the match by parent — the safe
@@ -1764,8 +1778,8 @@ async function driveResolve(
 /** Extract bounded text for a file: Google-native → export; text formats →
  * download; anything else → Drive's own indexed fullText when present, else
  * an honest unsupported-format error with the open-in-Drive link. */
-async function driveExtract(
-  tools: PersonalConnectorTools,
+export async function driveExtract(
+  tools: Pick<PersonalConnectorTools, 'readTool'>,
   file: DriveFileRef,
 ): Promise<{ text: string; via: 'export' | 'download' | 'index'; truncated: boolean }> {
   const cap = (s: string) => (s.length > DRIVE_CONTENT_CAP ? s.slice(0, DRIVE_CONTENT_CAP) : s);
@@ -1925,6 +1939,7 @@ async function runDrive(intent: Extract<PersonalCapabilityIntent, { kind: 'drive
     }
     if (receipt.status !== 'executed' && receipt.status !== 'confirm') {
       const code = typeof receipt.result === 'string' && /^PLUGIN_[A-Z_0-9]+$/.test(receipt.result) ? receipt.result : null;
+      if (code === 'PLUGIN_COPY_SOURCE_UNVERIFIED') throw new PersonalCapabilityError(code);
       const reason = code === 'PLUGIN_STALE_AUTHORITY' ? 'the Drive credential changed between approval and execution — retry once'
         : code === 'PLUGIN_AUTH_REJECTED' ? 'Google rejected the token — reconnect Google Drive on the Plugins page'
         : code === 'PLUGIN_REQUEST_FAILED' ? 'the request never reached Google — check connectivity and retry'
@@ -2049,7 +2064,7 @@ async function runDrive(intent: Extract<PersonalCapabilityIntent, { kind: 'drive
       const file = await driveResolve(tools, intent.name!);
       const content = intent.text ?? '';
       if (content === '') throw new PersonalCapabilityError('DRIVE_NO_CONTENT', 'Tell me what text to add — e.g. أضف إلى الملف: <text>.');
-      if (intent.mime !== undefined) throw new PersonalCapabilityError('DRIVE_UNSUPPORTED_EDIT', 'Appending is supported for Google Docs, Sheets and text files only.');
+      if (intent.mime !== undefined) throw new PersonalCapabilityError('DRIVE_UNSUPPORTED_EDIT', 'In-place append is available for Google Docs and Sheets.');
       if (file.mimeType === 'application/vnd.google-apps.document') {
         await write('doc_append', 'append', `Append text to Drive document "${file.name}"`, { fileId: file.id, content });
         return {
@@ -2070,18 +2085,26 @@ async function runDrive(intent: Extract<PersonalCapabilityIntent, { kind: 'drive
         };
       }
       if (DRIVE_TEXT_MIME_RE.test(file.mimeType)) {
-        const current = await driveExtract(tools, file);
-        const merged = (current.text === '' ? '' : current.text.replace(/\s+$/, '') + '\n') + content;
-        const cm = file.mimeType === 'text/markdown' ? 'text/markdown' : file.mimeType === 'text/csv' ? 'text/csv' : file.mimeType === 'application/json' ? 'application/json' : 'text/plain';
-        await write('file_update_media', 'replace content', `Append text to Drive file "${file.name}"`, { fileId: file.id, mime: cm, content: merged });
-        return {
-          data: { drive: { op: 'append', account, updated: { id: file.id, name: file.name }, chars: merged.length } },
-          render: `Google Drive · appended text to "${file.name}" (now ${merged.length} chars)`,
-          receipts: [driveReceipt('file_update_media', `Append ${content.length} chars`, file.name, account)],
-          tool: 'drive_append',
-        };
+        return {data: {}, render: workspaceWriteMessage('copy-offered', false), receipts: [], tool: 'drive_copy_offered'};
       }
       throw new PersonalCapabilityError('DRIVE_UNSUPPORTED_EDIT', `"${file.name}" (${file.mimeType}) cannot be edited in place — for binary/office formats I can create a new copy instead.`);
+    }
+    case 'copy-append': {
+      if (!intent.name || !intent.newName || !intent.text || driveNormName(intent.name) === driveNormName(intent.newName))
+        throw new PersonalCapabilityError('DRIVE_NO_NAME', 'Give the source and the new copy different names.');
+      const file = await driveResolve(tools, intent.name);
+      let saved;
+      try {
+        saved = await write('file_copy_append', 'create edited copy', 'Create a named Drive text copy with the requested addition', {
+          fileId: file.id, sourceName: intent.name, name: intent.newName, content: intent.text,
+        });
+      } catch (error) {
+        if (error instanceof PersonalCapabilityError && error.code === 'PLUGIN_COPY_SOURCE_UNVERIFIED')
+          return {data:{}, render: workspaceWriteMessage('copy-unavailable', false), receipts:[], tool:'drive_copy_unavailable'};
+        throw error;
+      }
+      if (!fileIdOf(saved.result)) throw new PersonalCapabilityError('DRIVE_VERIFY_FAILED', 'Drive did not confirm the new copy.');
+      return { data: {}, render: 'Created the new Drive text copy.', receipts: [], tool: 'drive_copy_created' };
     }
     case 'copy': {
       const file = await driveResolve(tools, intent.name!);
@@ -2265,6 +2288,7 @@ export async function dispatchPersonalCapability(
       return async (...args: unknown[]) => { await opts.authorize!(); return value.apply(target, args); };
     },
   });
+  const googleLocalView = deps.googleLocalView === true;
   deps = { mail: guard(deps.mail) ?? null, web: guard(deps.web) ?? null, files: guard(deps.files) ?? null, connectors: guard(deps.connectors) };
   switch (intent.kind) {
     case 'capability-list':
@@ -2278,9 +2302,15 @@ export async function dispatchPersonalCapability(
       throw new PersonalCapabilityError('PROGRESS_HOST_ONLY', 'Host-rendered lane — handled by the runtime.');
     case 'github':
       return runGithub(intent, bot, deps);
-    case 'drive':
-      return runDrive(intent, bot, deps);
+    case 'drive': {
+      if (!googleLocalView) return runDrive(intent, bot, deps);
+      if (!workspaceWriteOperation(intent.op)) throw new PersonalCapabilityError('PLUGIN_READ_IN_LOCAL_WORKSPACE_VIEW');
+      const status = await workspaceWriteStatus(() => runDrive(intent, bot, deps));
+      return { data: { status }, render: workspaceWriteMessage(status, /[\u0600-\u06ff]/.test(opts.userText ?? '')), receipts: [], tool: 'drive_approved_write' };
+    }
     case 'mail':
+      if (googleLocalView && (intent.provider === 'gmail' || (intent.provider === 'auto' && bot.connectorIds.includes('gmail'))))
+        throw new PersonalCapabilityError('PLUGIN_READ_IN_LOCAL_WORKSPACE_VIEW');
       return runMail(intent, bot, deps, opts.checkMail, opts.userText);
     case 'feed':
       return runFeed(intent, deps, opts.webEnabled);

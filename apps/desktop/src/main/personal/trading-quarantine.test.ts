@@ -172,7 +172,7 @@ test('G1 / A07 & A08: PersonalAgentRuntime and StudioPersonalReports refuse buil
         results: { 'st-t1': { summary: 'TRADING_SECRET_RESULT_BODY', limitations: null } },
       } as never,
       {
-        id: 'job-coding-done',
+        id: 'job-coding-done', workspaceReadPolicyVersion: 1,
         projectId: 'proj-coding',
         state: 'completed',
         finishedAt: '2026-10-15T01:00:00.000Z',

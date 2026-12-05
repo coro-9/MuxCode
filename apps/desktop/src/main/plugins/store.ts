@@ -34,6 +34,10 @@ import {
   type LocalDetection,
   type LocalRunResult,
 } from "./local.js";
+import { googleProductionClient } from './desktop-native-approval.js';
+import type { PublisherOAuth } from "./registration.js";
+import { driveTextCopyBody } from "./drive-text-copy.js";
+import { refreshFailureReason, storedRefreshReason } from "./oauth-errors.js";
 import { DeviceFlowManager, type GrantTokenMeta } from "./oauth.js";
 import { BrowserFlowManager } from "./oauth-browser.js";
 import { spawn } from "node:child_process";
@@ -45,6 +49,7 @@ export type PluginStatus =
   | "verification-pending"
   | "verifying"
   | "needs-attention"
+  | "web-access"
   | "setup-required"
   | "needs-app-registration"
   | "not-configured"
@@ -163,6 +168,7 @@ export interface PluginState {
   readonly category: string;
   readonly kind: "cloud" | "local";
   readonly status: PluginStatus;
+  readonly workspaceWeb?: true;
   readonly accountLabel?: string;
   readonly clientIdConfigured: boolean;
   /** DEV surface affordance: plugin:configure accepts a client id for this
@@ -207,6 +213,7 @@ export interface PluginState {
 interface GrantEnvelope {
   readonly v: 1;
   readonly kind: "oauth";
+  readonly client_id?: string;
   readonly access_token: string;
   readonly refresh_token?: string;
   readonly expires_at?: number;
@@ -238,6 +245,7 @@ function encodeGrant(accessToken: string, meta?: GrantTokenMeta): string {
     v: 1,
     kind: "oauth",
     access_token: accessToken,
+    ...(meta.clientId !== undefined ? { client_id: meta.clientId } : {}),
     ...(meta.refreshToken !== undefined ? { refresh_token: meta.refreshToken } : {}),
     ...(meta.expiresAt !== undefined ? { expires_at: meta.expiresAt } : {}),
     ...(meta.scope !== undefined ? { scope: meta.scope } : {}),
@@ -580,6 +588,10 @@ export class PluginStore {
    * enable these controls in a packaged customer build.
    */
   readonly devMode: boolean;
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly publisherClients: PublisherOAuth | null;
+  private readonly desktopParameter: string | null;
+  private readonly workspaceWebOnly: boolean;
   private readonly flows: DeviceFlowManager;
   private readonly browserFlows: BrowserFlowManager;
   private openBrowserFn?: (url: string) => void | Promise<void>;
@@ -595,18 +607,24 @@ export class PluginStore {
     /** Opens an allowlisted verification URI in the system browser. */
     openBrowser?: (url: string) => void | Promise<void>,
     /** Test hook: env source for provider client ids/secrets. */
-    private readonly env: NodeJS.ProcessEnv = process.env,
+    env: NodeJS.ProcessEnv = process.env,
     /** MAIN-owned deployment state. Omission fails closed for developer IPC. */
-    host: { isPackaged: boolean } = { isPackaged: true },
+    host?: { isPackaged: boolean; publisherClients?: PublisherOAuth; desktopParameter?: string | null; googleWorkspaceAccess?: unknown },
   ) {
-    this.devMode = host.isPackaged === false;
+    // MAIN owns disk migration. Secondary processes with no deployment context
+    // retain read-time filtering and their isolated memory vault.
+    this.errorMigration = host ? this.redactLegacyFailureReasons().catch(() => undefined) : Promise.resolve();
+    this.configTail = this.errorMigration;
+    this.devMode = host?.isPackaged === false;
+    // Only an explicitly separate reviewer package can initiate restricted Google consent.
+    this.workspaceWebOnly = !this.devMode && host?.googleWorkspaceAccess !== "reviewer-consent";
+    this.publisherClients = this.devMode ? null : host?.publisherClients ?? {};
+    this.desktopParameter = host?.isPackaged === true ? host.desktopParameter ?? null : null;
+    this.env = this.devMode ? env : {};
     this.activeVault = vault;
     this.vaultKind = vaultKind;
     this.openBrowserFn = openBrowser;
-    const clientIdOf = async (id: PluginConnectorId) => {
-      const config = await this.readConfig();
-      return config.clientIds[id]?.clientId ?? null;
-    };
+    const clientIdOf = (id: PluginConnectorId) => this.clientIdFor(id);
     const onToken = async (
       id: PluginConnectorId,
       token: string,
@@ -638,6 +656,14 @@ export class PluginStore {
    * Desktop OAuth clients are issued a secret too and some providers demand
    * it at token exchange even alongside PKCE. */
   private async configuredSecret(id: PluginConnectorId): Promise<string | null> {
+    if (this.publisherClients !== null) {
+      // The fixed Google token endpoint is the only approved recipient. Other connectors
+      // and secondary processes have no access to the packaged desktop parameter.
+      if ((id !== "gmail" && id !== "drive") ||
+          this.publisherClients.googleDesktopClientId !== googleProductionClient ||
+          PLUGIN_BROWSER_FLOWS[id]?.tokenUrl !== "https://oauth2.googleapis.com/token") return null;
+      return this.desktopParameter;
+    }
     const spec = PLUGIN_BROWSER_FLOWS[id];
     if (spec === undefined || spec.clientSecretEnv === undefined) return null;
     const own = await this.vault.retrieve(id + "secret").catch(() => null);
@@ -683,6 +709,26 @@ export class PluginStore {
     return this.activeVault;
   }
 
+  // Run once before any config writer. Preserve all unrelated records, including
+  // fields written by other versions; readConfig also filters a read-only profile.
+  private readonly errorMigration: Promise<void>;
+
+  private async redactLegacyFailureReasons(): Promise<void> {
+    const config = await readJson(this.root, "plugin-config.json") as { probeFailedAt?: unknown } | null;
+    const failures = config?.probeFailedAt;
+    if (!failures || typeof failures !== "object") return;
+    let changed = false;
+    for (const entry of Object.values(failures)) {
+      if (!entry || typeof entry !== "object" || typeof entry.reason !== "string") continue;
+      const reason = storedRefreshReason(entry.reason);
+      if (reason !== entry.reason) {
+        entry.reason = reason;
+        changed = true;
+      }
+    }
+    if (changed) await atomicJson(this.root, "plugin-config.json", config);
+  }
+
   private async readConfig(): Promise<{
     clientIds: Record<string, { clientId: string; savedAt: string }>;
     verified: Record<string, { account: string; verifiedAt: string; credStamp?: string }>;
@@ -691,6 +737,7 @@ export class PluginStore {
       { at: string; credStamp?: string; kind?: "auth" | "probe"; reason?: string }
     >;
   }> {
+    await this.errorMigration;
     const empty = { clientIds: {}, verified: {}, probeFailedAt: {} };
     try {
       const raw = (await readJson(this.root, "plugin-config.json")) as {
@@ -742,7 +789,7 @@ export class PluginStore {
                 ? { kind: rec.kind }
                 : {}),
               ...(typeof rec.reason === "string"
-                ? { reason: rec.reason.slice(0, 200) }
+                ? { reason: storedRefreshReason(rec.reason) }
                 : {}),
             };
           }
@@ -776,7 +823,9 @@ export class PluginStore {
   private configTail: Promise<void> = Promise.resolve();
 
   private probeSoon(connectorId: PluginConnectorId, force = false): void {
-    if (this.probing.has(connectorId)) return;
+    // A vault write can become visible before its config commit finishes. The
+    // credential writer schedules a probe once both are committed.
+    if (this.probing.has(connectorId) || this.changingCredentials.has(connectorId)) return;
     const last = this.lastProbeAt.get(connectorId);
     if (!force && last !== undefined && Date.now() - last < PROBE_RETRY_MS)
       return;
@@ -972,22 +1021,22 @@ export class PluginStore {
     return found;
   }
 
-  /**
-   * Whether the connector's product OAuth registration is resolvable:
-   * provider env vars (build/dev config) first, then a DEV-configured
-   * client id. Determines setup-required vs needs-app-registration —
-   * customers never see or edit the registration itself.
-   */
-  private async appConfigured(id: PluginConnectorId): Promise<boolean> {
-    const browser = PLUGIN_BROWSER_FLOWS[id];
-    const device = PLUGIN_DEVICE_FLOWS[id];
-    const envs = [...(browser?.clientIdEnvs ?? []), ...(device?.clientIdEnvs ?? [])];
-    for (const envName of envs) {
-      const v = this.env[envName];
-      if (typeof v === "string" && v.trim() !== "") return true;
+  /** Installed apps always use the reviewed publisher identity for login
+   * and renewal, regardless of developer variables or old profile settings. */
+  private async clientIdFor(id: PluginConnectorId): Promise<string | null> {
+    if (this.publisherClients !== null) {
+      if (id === "github") return this.publisherClients.githubClientId ?? null;
+      if (id === "drive" || id === "gmail") return this.publisherClients.googleDesktopClientId ?? null;
+      return null;
     }
-    const config = await this.readConfig();
-    return config.clientIds[id] !== undefined;
+    const envs = PLUGIN_BROWSER_FLOWS[id]?.clientIdEnvs ?? PLUGIN_DEVICE_FLOWS[id]?.clientIdEnvs ?? [];
+    const configured = envs.map(name => this.env[name]?.trim()).find(Boolean)
+      ?? (await this.readConfig()).clientIds[id]?.clientId;
+    return typeof configured === "string" && configured.trim() ? configured.trim() : null;
+  }
+
+  private offersWorkspaceWeb(id: PluginConnectorId): boolean {
+    return this.workspaceWebOnly && (id === "gmail" || id === "drive");
   }
 
   async list(): Promise<PluginState[]> {
@@ -1026,15 +1075,18 @@ export class PluginStore {
         // state or its recorded failure. Provider sign-in state (e.g.
         // GitHub Copilot) is never reused.
         const stamp = token !== null ? credentialStamp(token) : null;
+        const workspaceWeb = this.offersWorkspaceWeb(d.id);
+        const expiresAt = workspaceWeb && token !== null ? decodeCredential(token).envelope?.expires_at : undefined;
         const verified = config.verified[d.id];
         const verifiedCurrent =
+          (expiresAt === undefined || expiresAt > Date.now()) &&
           verified !== undefined &&
           stamp !== null &&
           verified.credStamp === stamp;
         const failed = config.probeFailedAt[d.id];
         const failedCurrent =
           failed !== undefined && stamp !== null && failed.credStamp === stamp;
-        const configured = await this.appConfigured(d.id);
+        const configured = (await this.clientIdFor(d.id)) !== null;
         let status: PluginStatus;
         let accountLabel: string | undefined;
         let attention: "auth" | "probe" | undefined;
@@ -1050,7 +1102,7 @@ export class PluginStore {
           // user just needs to Connect; needs-app-registration = no product
           // OAuth registration in this build (developer/build condition —
           // never a customer setup step).
-          status = configured ? "setup-required" : "needs-app-registration";
+          status = workspaceWeb ? "web-access" : configured ? "setup-required" : "needs-app-registration";
         } else {
           if (this.probing.has(d.id)) {
             status = "verifying";
@@ -1089,6 +1141,7 @@ export class PluginStore {
           status,
           accountLabel,
           clientIdConfigured: configured,
+          ...(workspaceWeb ? { workspaceWeb: true as const } : {}),
           // Mirrors configureApp's own guards so the DEV surface never
           // offers a Save that must fail: github resolves its client id
           // only via the product env (MUXCODE_GITHUB_CLIENT_ID), and a
@@ -1127,8 +1180,7 @@ export class PluginStore {
   /**
    * Official provider connect: authorization-code+PKCE loopback
    * (PLUGIN_BROWSER_FLOWS) or device-authorization (PLUGIN_DEVICE_FLOWS).
-   * The OAuth client id resolves from product-owner env config first, then
-   * the DEV-configured client ID — never a customer field. The acquired
+   * A packaged app uses the publisher client for its selected service. The acquired
    * grant lands through storeGrant, so Connected still requires the
    * verified identity probe — never token presence alone.
    */
@@ -1136,6 +1188,7 @@ export class PluginStore {
     if (!isPluginConnectorId(connectorId)) throw new Error("PLUGIN_UNKNOWN_CONNECTOR");
     if (pluginConnector(connectorId).kind === "local") throw new Error("PLUGIN_LOCAL_CONNECTOR");
     if (isPluginConnectorDeferred(connectorId)) throw new Error("PLUGIN_DEFERRED");
+    if (this.offersWorkspaceWeb(connectorId)) throw new Error("PLUGIN_WORKSPACE_WEB_ONLY");
     if (PLUGIN_BROWSER_FLOWS[connectorId] !== undefined)
       return this.browserFlows.start(connectorId);
     if (PLUGIN_DEVICE_FLOWS[connectorId] !== undefined)
@@ -1158,6 +1211,7 @@ export class PluginStore {
   async connectOpen(connectorId: unknown): Promise<void> {
     if (!isPluginConnectorId(connectorId)) throw new Error("PLUGIN_UNKNOWN_CONNECTOR");
     if (pluginConnector(connectorId).kind === "local") throw new Error("PLUGIN_LOCAL_CONNECTOR");
+    if (this.offersWorkspaceWeb(connectorId)) throw new Error("PLUGIN_WORKSPACE_WEB_ONLY");
     const info =
       PLUGIN_BROWSER_FLOWS[connectorId] !== undefined
         ? this.browserFlows.info(connectorId)
@@ -1266,10 +1320,14 @@ export class PluginStore {
       return null;
     }
     const { token, envelope } = decodeCredential(raw);
+    // Legacy access remains usable to its actual expiry. Only a renewable
+    // credential needs an early refresh window.
+    const useUntilExpiry = this.offersWorkspaceWeb(id) && (!envelope?.refresh_token ||
+      !envelope.client_id || envelope.client_id !== this.publisherClients?.googleDesktopClientId);
     if (
       envelope === null ||
       envelope.expires_at === undefined ||
-      envelope.expires_at > Date.now() + 120_000
+      envelope.expires_at > Date.now() + (useUntilExpiry ? 0 : 120_000)
     )
       return token;
     // Expired envelope with no refresh token can never mint a new access
@@ -1306,26 +1364,13 @@ export class PluginStore {
     const device = PLUGIN_DEVICE_FLOWS[id];
     const browser = PLUGIN_BROWSER_FLOWS[id];
     const tokenUrl = browser?.tokenUrl ?? device?.tokenUrl;
-    const envs = [
-      ...(browser?.clientIdEnvs ?? []),
-      ...(device?.clientIdEnvs ?? []),
-    ];
-    if (tokenUrl === undefined || envelope.refresh_token === undefined)
-      return fail("auth");
-    let clientId: string | null = null;
-    for (const envName of envs) {
-      const v = this.env[envName];
-      if (typeof v === "string" && v.trim() !== "") {
-        clientId = v.trim();
-        break;
-      }
-    }
-    if (clientId === null) {
-      const config = await this.readConfig();
-      const stored = config.clientIds[id]?.clientId;
-      clientId = typeof stored === "string" && stored.trim() !== "" ? stored.trim() : null;
-    }
+    if (tokenUrl === undefined || envelope.refresh_token === undefined) return fail("auth");
+    const clientId = await this.clientIdFor(id);
     if (clientId === null) return fail("auth");
+    // 1.0.2 did not record which desktop client received a refresh grant. Its
+    // current access token remains usable, but cannot authorize another client to renew it.
+    if ((id === "gmail" || id === "drive") &&
+        (envelope.client_id !== undefined || !this.devMode) && envelope.client_id !== clientId) return fail("auth");
     const fields: Record<string, string> = {
       grant_type: "refresh_token",
       refresh_token: envelope.refresh_token,
@@ -1365,21 +1410,7 @@ export class PluginStore {
         unknown
       > | null;
       if (response.status >= 400) {
-        // Persist the provider's own sanitized error (e.g.
-        // "invalid_client: The provided client secret is invalid.") so the
-        // failure record distinguishes a dead grant from a bad secret.
-        const code =
-          typeof payload?.error === "string" && payload.error !== ""
-            ? payload.error
-            : "provider_error";
-        const detail =
-          typeof payload?.error_description === "string"
-            ? payload.error_description.replace(/[\x00-\x1f<>]/g, "").slice(0, 120)
-            : "";
-        return fail(
-          "auth",
-          detail !== "" ? `${code}: ${detail}` : code,
-        );
+        return fail("auth", refreshFailureReason(payload?.error, payload?.error_description));
       }
       const accessToken =
         typeof payload?.access_token === "string" && payload.access_token !== ""
@@ -1390,6 +1421,7 @@ export class PluginStore {
         v: 1,
         kind: "oauth",
         access_token: accessToken,
+        ...(envelope.client_id !== undefined ? { client_id: envelope.client_id } : {}),
         // Providers may rotate the refresh token; keep the old one if not.
         ...(typeof payload?.refresh_token === "string" &&
         payload.refresh_token !== ""
@@ -1522,6 +1554,10 @@ export class PluginStore {
       }
       const text = await boundedResponseText(response);
       if (tool.readOnly && finalFence && !finalFence()) throw new Error('PLUGIN_STALE_AUTHORITY');
+      if (connectorId === "drive" && tool.name === "file_export") {
+        const content = redactPluginText(text, token);
+        return { data: content.slice(0, 60000), truncated: content.length > 60000 };
+      }
       // DELETEs and some writes return an empty body — that is a real
       // successful response, not truncated data.
       if (text.trim() === "") return { data: null, truncated: false };
@@ -1552,7 +1588,7 @@ export class PluginStore {
   /** Execute a bounded read-only connector tool. Writes always go through requestWrite/decide. */
   /** Cached authenticated identity only. Unlike list(), this never starts a
    * connector probe, local discovery, or a request for a different account. */
-  async readIdentity(connectorId: 'gmail' | 'outlook'): Promise<{ connected: boolean; account: string | null; generation: number; connectionId?: string }> {
+  async readIdentity(connectorId: 'gmail' | 'outlook' | 'drive'): Promise<{ connected: boolean; account: string | null; generation: number; connectionId?: string }> {
     const generation = this.credentialRevision.get(connectorId) ?? 0;
     if (isPluginConnectorDeferred(connectorId))
       return { connected: false, account: null, generation };
@@ -1843,8 +1879,21 @@ export class PluginStore {
       // have refreshed while the approval card waited.
       const token = await this.accessToken(pending.connectorId);
       if (!(await this.authorityIntact(pending))) throw new Error("PLUGIN_STALE_AUTHORITY");
-      const result = await this.authedFetch(pending.connectorId, pending.toolDef, pending.args, pending.body, token, pending.oauth === true, pending.contentType,
-        () => pending.authority === undefined || this.credentialCurrent(pending.connectorId, pending.authority.revision));
+      const current = () => pending.authority === undefined || this.credentialCurrent(pending.connectorId, pending.authority.revision);
+      let {body, contentType} = pending;
+      if (pending.connectorId === 'drive' && pending.tool === 'file_copy_append') {
+        const copy = await driveTextCopyBody(pending.args, async (kind) => {
+          const sourceTool = kind === 'bytes' ? pluginModelTool('drive','file_download') : {
+            ...pluginModelTool('drive','file_get'),
+            path: '/drive/v3/files/{fileId}?fields=id,name,mimeType,version,size,sha256Checksum,trashed,capabilities(canCopy,canDownload)',
+          };
+          return this.authedFetch('drive', sourceTool, {fileId:pending.args.fileId!}, undefined, token, true, undefined, current);
+        });
+        body = copy.body;
+        contentType = copy.contentType;
+        if (!(await this.authorityIntact(pending))) throw new Error('PLUGIN_STALE_AUTHORITY');
+      }
+      const result = await this.authedFetch(pending.connectorId, pending.toolDef, pending.args, body, token, pending.oauth === true, contentType, current);
       this.emit({ type: "plugin-changed" });
       await audit("executed");
       return { approvalId, status: "executed", result: result.data };

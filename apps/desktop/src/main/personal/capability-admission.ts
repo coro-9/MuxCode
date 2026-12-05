@@ -115,6 +115,7 @@ const DRIVE_OP_TIER: Partial<Record<Extract<PersonalCapabilityIntent, { kind: 'd
   move: 'edit',
   append: 'edit',
   copy: 'create',
+  'copy-append': 'create',
   trash: 'trash',
   restore: 'trash',
   purge: 'delete',
@@ -242,6 +243,7 @@ export function capabilityFaceDetail(intent: PersonalCapabilityIntent): string {
     case 'upload': return `Upload the local file "${(intent.path?.replace(/\\/g, '/').split('/').pop() ?? 'file').slice(0, 200)}" to Google Drive${intent.folder !== undefined ? ` (folder${q(intent.folder)})` : ''}.`;
     case 'rename': return `Rename Google Drive file${q(intent.name)} to${q(intent.newName)}.`;
     case 'move': return `Move Google Drive file${q(intent.name)} to folder${q(intent.folder)}.`;
+    case 'copy-append': return 'Create a new file in My Drive named' + q(intent.newName) + ' from the complete text of' + q(intent.name) + ' and your requested addition.';
     case 'append': return `Append text to Google Drive file${q(intent.name)}.`;
     case 'copy': return `Copy Google Drive file${q(intent.name)} to${q(intent.newName)}${intent.folder === 'root' ? ' in My Drive' : intent.folder !== undefined ? ` in folder${q(intent.folder)}` : ''} — the original stays unchanged.`;
     case 'trash': return `Move Google Drive file${q(intent.name)} to Trash — reversible from Drive's Trash folder.`;

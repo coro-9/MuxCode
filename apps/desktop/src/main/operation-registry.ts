@@ -1242,6 +1242,18 @@ export const OPERATION_REGISTRY={
     "schema": "Existing typed channel handler validates payload; MAIN owner/session/project resolver runs before service entry.",
     "projection": "Existing bounded channel result; registry corpus uses metadata projection."
   },
+  "plugin:openWorkspaceWeb": {
+    "principal": "Plugin/local connector",
+    "effect": "Open the selected Workspace service in the system browser after a user action.",
+    "schema": "Only the built-in gmail and drive identifiers. MAIN selects the fixed HTTPS destination.",
+    "projection": "No URL, account, token, or page content is returned."
+  },
+  "plugin:workspaceView": {
+    "principal": "Foreground desktop user",
+    "effect": "Native confirmation and account-scoped Google connector reads for a local native result window.",
+    "schema": "Drive or Gmail, bounded query, supported language; sender and frame validated.",
+    "projection": "No content returned to renderer, model, history, external channel or logs."
+  },
   "plugin:connectStart": {
     "principal": "Plugin/local connector",
     "effect": "Preserve status/config, explicitly requested credential operations, write proposals/decisions/audit, local actions and install. Keep credential writes and effects separate with approval and generation fences.",

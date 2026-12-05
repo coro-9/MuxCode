@@ -8,6 +8,7 @@ import type {
 import { Icon } from "./primitives.js";
 import {useState} from 'react';
 type Response = {
+  localOnlyHistory?: 'legacy';
   id: string;
   role: string;
   state: string;
@@ -23,6 +24,7 @@ export function retryEligibility(
   busy: boolean,
 ): { allowed: boolean; reason: string; prompt?: string } {
   const blocked = (reason: string) => ({ allowed: false, reason });
+  if (message.localOnlyHistory) return blocked('Pre-update messages stay on this device. You can write a new request in this chat.');
   if (busy) return blocked("Wait for the current work to finish.");
   if (message.role !== "assistant" || message.state !== "completed")
     return blocked(
@@ -48,7 +50,7 @@ export function retryEligibility(
   const index = turns.findIndex((t) => t.id === message.id),
     user = turns[index - 1];
   if (
-    !user ||
+    !user || user.localOnlyHistory ||
     user.role !== "user" ||
     user.id !== origin.userMessageId ||
     !user.text.trim()

@@ -10,6 +10,33 @@ const json = (data: unknown) => new Response(JSON.stringify(data), {status: 200,
 function gate() { let release!: () => void; const promise = new Promise<void>(r => { release=r; }); return {promise,release}; }
 const grant = (token: string) => JSON.stringify({v:1,kind:'oauth',access_token:token,refresh_token:'synthetic-refresh',expires_at:1,scope:'https://www.googleapis.com/auth/drive'});
 
+test('listing a new grant during its vault commit waits for the complete identity', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'mux-credential-commit-'));
+  t.after(() => rm(root, {recursive:true,force:true}));
+  const memory = createMemoryVault(), visible = gate(), resume = gate();
+  const vault: PluginVault = {
+    retrieve: key => memory.retrieve(key), remove: key => memory.remove(key),
+    store: async (key, value) => { await memory.store(key, value); visible.release(); await resume.promise; },
+  };
+  let probes = 0;
+  const store = new PluginStore(root, vault, () => {}, async () => { probes++; return json({login:'fixture',id:1}); },
+    'session', () => ({installed:false}));
+  const saved = store.storeGrant('github', 'synthetic-test-grant');
+  try {
+    await visible.promise;
+    await store.list();
+    assert.equal(probes, 0);
+    resume.release(); await saved;
+    let state;
+    for(let i=0; i<100; i++) {
+      state = (await store.list()).find(s => s.id === 'github');
+      if(state?.status === 'connected') break;
+      await new Promise(resolve => setTimeout(resolve,10));
+    }
+    assert.equal(state?.status,'connected'); assert.equal(probes,1);
+  } finally {resume.release();await saved;await store.forget('github');}
+});
+
 test('binary downloads cancel the reader at the presentation byte limit', async () => {
   const dir=await mkdtemp(join(tmpdir(),'bounded-binary-')),vault=createMemoryVault();let pulled=0,cancelled=false;
   await vault.store('drive','synthetic-token');
@@ -41,7 +68,7 @@ for (const action of ['forget','replace'] as const) test(`expired refresh cannot
     if(String(input)==='https://oauth2.googleapis.com/token') {entered.release(); await resume.promise; return json({access_token:'synthetic-refreshed-old',expires_in:3600});}
     apiCalls.push(String(input)); return json({files:[],user:{displayName:'Synthetic'}});
   }) as typeof fetch;
-  const store=new PluginStore(dir,vault,()=>{},fakeFetch,'session',undefined,undefined,undefined,{MUXCODE_DRIVE_CLIENT_ID:'synthetic-client'});
+  const store=new PluginStore(dir,vault,()=>{},fakeFetch,'session',undefined,undefined,undefined,{MUXCODE_DRIVE_CLIENT_ID:'synthetic-client'}, { isPackaged: false });
   const read=store.readTool('drive','files_list',{}).then(()=>null,e=>e);
   try {
     await entered.promise;

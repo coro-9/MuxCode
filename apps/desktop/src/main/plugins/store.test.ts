@@ -25,7 +25,8 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 async function setup(fetchImpl: typeof fetch = stubFetch(() => jsonResponse([]))): Promise<{ store: PluginStore; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'mux-plugins-'));
-  const store = new PluginStore(dir, createMemoryVault(), () => {}, fetchImpl, 'session', absentLocalTool);
+  const store = new PluginStore(dir, createMemoryVault(), () => {}, fetchImpl, 'session', absentLocalTool,
+    undefined, undefined, {}, { isPackaged: false });
   return { store, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }
 

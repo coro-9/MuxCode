@@ -103,6 +103,8 @@ export type PersonalSessionHandle =
   | { readonly kind: 'local'; readonly threadId: string };
 
 export interface PersonalBot {
+  /** This bot resumed with a fresh model context after upgrading legacy history. */
+  legacyModelContextReset?: true;
   readonly id: string;
   revision: number;
   name: string;
@@ -204,6 +206,8 @@ export interface PersonalReaction {
 }
 
 export interface PersonalMessage {
+  /** Previously stored content that can be read in this chat but cannot be replayed externally. */
+  localOnlyHistory?: 'legacy-google';
   readonly attachments?: readonly AttachmentDescriptor[];
   readonly clientRequestId?: string;
   readonly id: string;
@@ -297,6 +301,7 @@ export interface PersonalPendingApproval {
 }
 
 export interface PersonalTurn {
+  localOnlyHistory?: 'legacy-google';
   readonly choiceSource?: PersonalChoiceSource;
   /** Host-created exact-file monitoring source. Never accepted from chat IPC. */
   watchSource?: PersonalWatchSource;
@@ -383,6 +388,7 @@ export interface PersonalChoiceSource {
 }
 
 export interface PersonalTask {
+  localOnlyPrompt?: 'legacy-google';
   watchGrant?: PersonalWatchGrant | null;
   readonly id: string;
   readonly botId: string;

@@ -16,6 +16,11 @@ const origin: ResponseOrigin = {
   replaySafety: "unknown",
   hadAttachments: false,
 };
+it('a pre-update source user or response cannot be replayed by a saved retry action', () => {
+  const saved = {...assistant, localOnlyHistory: 'legacy' as const};
+  assert.equal(retryEligibility(saved, [user, saved], 'codex', origin.modelId, false).allowed, false);
+  assert.equal(retryEligibility(assistant, [{...user, localOnlyHistory: 'legacy'}, assistant], 'codex', origin.modelId, false).allowed, false);
+});
 const user = {
     id: "user-a",
     role: "user",

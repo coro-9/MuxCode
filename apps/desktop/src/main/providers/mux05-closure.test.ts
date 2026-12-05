@@ -53,9 +53,14 @@ function finish(id:'codex'|'copilot',peer:FixturePeer,sessionId:string):void{
 }
 describe('MUX-05 native account state without live accounts',()=>{
   for(const id of ['codex','copilot']as const){
-    it(id+' restart with sticky disconnect proves auth without enabling execution, and official logout works',async()=>{
+    it(id+' restart preserves disconnect without reading Windows credentials, and explicit official logout works',async()=>{
       const f=native(id);f.provider.restoreIntent(false);
-      try {await f.provider.inspect();assert.equal(f.provider.connection().state,'disconnected');assert.equal(f.provider.connection().authentication,'signed-in');assert.equal(f.provider.connection().connectionEnabled,false);
+      try {
+        const state = await f.provider.inspect();
+        assert.equal(state.state, 'disconnected');
+        assert.equal(state.authentication, 'unknown');
+        assert.equal(state.connectionEnabled, false);
+        assert.equal(f.peer.calls.length, 0);
         await f.provider.signOut();assert.equal(f.provider.connection().authentication,'signed-out');assert.equal(f.provider.connection().connectionEnabled,false);
         assert.equal(f.peer.calls.filter(c=>c.method===(id==='codex'?'account/logout':'account.logout')).length,1);
       }finally{await f.provider.dispose();}

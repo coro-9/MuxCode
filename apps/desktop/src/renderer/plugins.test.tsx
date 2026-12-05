@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
-import { PluginDetail, PluginDetailsDialog, PluginsView, statusLabel, type PluginViewState } from './plugins.js';
+import { PluginDetail, PluginDetailsDialog, PluginsView, statusLabel, pluginError, verifyInstallResult, type PluginViewState } from './plugins.js';
 import { isAllowedExternalUrl } from '@muse-code-desktop/shared-contracts/safety';
 import { PLUGIN_CONNECTORS } from '@muse-code-desktop/shared-contracts';
 import { en } from './locales/en.js';
@@ -80,6 +80,48 @@ function html(dev = false, details = true): string {
 }
 
 describe('plugins page', () => {
+  it('offers web and local-file actions in both languages and reserves the live viewer for a connected grant', () => {
+    for (const t of [en, ar]) {
+      for (const id of ['gmail','drive']) {
+        const render = (status: string) => renderToStaticMarkup(h(PluginDetail, {
+          t, state: {...states.find(s => s.id === id)!, workspaceWeb:true, status, hasToken:status !== 'web-access'},
+          act:noop, onConfigure:noop, onStoreToken:noop, onForget:noop, onOpenExternal:noop,
+          onConnectStart:async()=>{}, onConnectOpen:async()=>{}, onConnectCancel:async()=>{},
+          onWorkspaceWeb:async()=>{}, onWorkspaceView:async()=>{},
+        }));
+        const web=render('web-access'), expired=render('needs-attention'), connected=render('connected');
+        assert.ok(web.includes(id === 'gmail' ? t.pluginWorkspaceOpenGmail : t.pluginWorkspaceOpenDrive));
+        assert.ok(web.includes(id === 'gmail' ? t.pluginWorkspaceMailExport : t.pluginWorkspaceDriveExport));
+        assert.ok(web.includes(t.pluginWorkspaceAttachDisclosure));
+        assert.ok(!web.includes(t.pluginConnectWith.replace('{provider}','Google')));
+        assert.ok(!web.includes(t.pluginWorkspaceView));
+        assert.ok(!expired.includes('>'+t.pluginReconnect+'<'));
+        assert.ok(expired.includes(t.pluginWorkspaceGrantExpired));
+        assert.ok(connected.includes(t.pluginWorkspaceView) && connected.includes(t.pluginDisconnect));
+      }
+    }
+  });
+  it('offers a localized on-device viewer for connected Google accounts and keeps other connectors unchanged', () => {
+    for (const t of [en, ar]) {
+      const detail = (id: string, status = 'connected') => renderToStaticMarkup(h(PluginDetail, {
+        t, state: { ...states.find(s => s.id === id)!, status }, act: noop, onConfigure: noop,
+        onStoreToken: noop, onForget: noop, onOpenExternal: noop, onConnectStart: async () => {},
+        onConnectOpen: async () => {}, onConnectCancel: async () => {}, onWorkspaceView: async () => {},
+      }));
+      assert.ok(detail('gmail').includes(t.pluginWorkspaceView));
+      assert.ok(detail('drive').includes(t.pluginViewDriveQuery));
+      assert.ok(!detail('drive', 'setup-required').includes(t.pluginWorkspaceView));
+      assert.ok(!detail('github').includes(t.pluginWorkspaceView));
+      assert.ok(detail('gmail').includes(t.pluginWorkspacePrivacy));
+    }
+  });
+  it('reports success only after the package manager and fresh local detection succeed', () => {
+    assert.doesNotThrow(() => verifyInstallResult(en, {state:'installed', installed:true}));
+    for (const outcome of [{state:'failed',error:'PUBLISHER_MISMATCH'}, {state:'installed',installed:false}, {state:'cancelled'}, {state:'busy'}, null])
+      assert.throws(() => verifyInstallResult(en,outcome));
+    assert.equal(pluginError(en, Error("Error invoking remote method: PLUGIN_BROWSER_ACCESS_DENIED")), en.pluginConsentDenied);
+    assert.equal(pluginError(en, Error("PLUGIN_BROWSER_INVALID_CLIENT: fixture")), en.pluginPublisherRejected);
+  });
   it('renders all fourteen connectors with honest statuses', () => {
     const out = html();
     for (const s of states) assert.ok(out.includes(s.name.replaceAll('&', '&amp;')), s.id);

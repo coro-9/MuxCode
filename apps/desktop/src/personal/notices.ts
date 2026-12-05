@@ -10,6 +10,8 @@ export interface FileWatchNotice {
 }
 
 export interface StudioReportNotice {
+  /** Newly delivered notices inherit the originating job's MAIN-assigned version. */
+  readonly workspaceReadPolicyVersion?: 1;
   readonly kind: 'studio-report';
   readonly eventId: string;
   readonly reportVersion: string;

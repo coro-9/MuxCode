@@ -24,7 +24,7 @@ function fixture(resultText = 'A synthetic Studio result.') {
   snapshot.projects = [{ id: 'project1', name: 'Synthetic project' }] as never;
   snapshot.offices = [{ id: 'office1', projectId: 'project1', name: 'Research', enabled: true }] as never;
   snapshot.jobs = [{
-    id: 'job00001', projectId: 'project1', state: 'completed', finishedAt: '2026-10-09T10:01:00.000Z',
+    id: 'job00001', workspaceReadPolicyVersion: 1, projectId: 'project1', state: 'completed', finishedAt: '2026-10-09T10:01:00.000Z',
     route: [{ stepId: 'step0001', kind: 'invoke', officeId: 'office1', status: 'completed', invocationId: 'inv00001', botId: 'worker01' }],
     results: { step0001: { summary: 'A synthetic Studio result.', limitations: null } },
   }] as never;
@@ -71,6 +71,49 @@ async function deliverReport(f: ReturnType<typeof fixture>, botId: string) {
 function hasCode(code: string) {
   return (error: unknown): boolean => error instanceof PersonalValidationError && error.code === code;
 }
+
+test('an old Studio job delivered after upgrade remains readable locally and cannot enter model context', async () => {
+  const f = fixture();
+  try {
+    delete (f.snapshot.jobs[0] as {workspaceReadPolicyVersion?:number}).workspaceReadPolicyVersion;
+    const bot = await createRecipient(f), message = await deliverReport(f, bot.id);
+    assert.equal(message.localOnlyHistory, 'legacy-google');
+    const key = {botId:bot.id, messageId:message.id};
+    assert.equal((await f.service.studioReportOpen(key)).jobId,'job00001');
+    assert.equal((await f.service.studioReportFetch(key))?.jobId,'job00001');
+    await assert.rejects(f.service.studioReportContext(key),hasCode('permission'));
+    // A newer source cannot bless a previously delivered old notice.
+    Object.assign(f.snapshot.jobs[0]!,{workspaceReadPolicyVersion:1});
+    await assert.rejects(f.service.studioReportContext(key),hasCode('permission'));
+  } finally { f.close(); }
+});
+
+test('the report source generation is rechecked when realizing a previously accepted context', async () => {
+  const f = fixture();
+  try {
+    const bot = await createRecipient(f), message = await deliverReport(f, bot.id);
+    const key = {botId:bot.id,messageId:message.id};
+    const context = await f.service.studioReportContext(key);
+    delete (f.snapshot.jobs[0] as {workspaceReadPolicyVersion?:number}).workspaceReadPolicyVersion;
+    await assert.rejects(f.service.studioReportContext({...key,expected:context.ref}),hasCode('permission'));
+  } finally {f.close();}
+});
+
+test('reads no old Studio job when its generation changes only on the final projection', async () => {
+  const f = fixture();
+  try {
+    const bot = await createRecipient(f), message = await deliverReport(f, bot.id);
+    const original = f.studio.committedSnapshot.bind(f.studio);
+    let reads = 0;
+    f.studio.committedSnapshot = async () => {
+      const snapshot = await original();
+      if (++reads === 6) delete (snapshot.jobs[0] as { workspaceReadPolicyVersion?: number }).workspaceReadPolicyVersion;
+      return snapshot;
+    };
+    await assert.rejects(f.service.studioReportContext({botId:bot.id, messageId:message.id}), hasCode('permission'));
+    assert.equal(reads, 6);
+  } finally { f.close(); }
+});
 
 test('report context stays bound to its source project after Studio selection changes', async () => {
   const f = fixture();
