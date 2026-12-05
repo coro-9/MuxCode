@@ -1,0 +1,18 @@
+name: MuxCode release renewal
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: muxcode-public-release-renewal
+  cancel-in-progress: false
+jobs:
+  renew:
+    permissions:
+      contents: write
+    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@8283a3d5691a98ed6d93ea4383552e9ea06e8e6e
+    secrets:
+      MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_5EE73508C6420C8017EB96619BFB74234FD214A2BF340CB521AB960DFACA0AC1 }}
+      MUXCODE_ESCROW_GATE_READ_TOKEN: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
+      MUXCODE_ESCROW_GATE_ORIGIN: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}

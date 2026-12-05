@@ -1,0 +1,27 @@
+name: MuxCode public renewal freshness
+on:
+  schedule:
+    - cron: '47 */2 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check public success and expiration times
+        shell: python -I {0}
+        run: |
+          import json, time, urllib.request
+          url='https://raw.githubusercontent.com/coro-9/MuxCode/refs/heads/muxcode-renewal-state/state.json'
+          req=urllib.request.Request(url,headers={'Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=20) as r:
+              if r.status!=200 or r.geturl()!=url:raise SystemExit('Unexpected public state response')
+              raw=r.read(1048577)
+          if len(raw)>1048576:raise SystemExit('State size differs')
+          record=json.loads(raw).get('lastSuccess') or {}
+          now=time.time()
+          if (record.get('release')!=470711825 or not 0<=now-record.get('at',0)<43200 or
+              record.get('expiresAt',0)/1000-now<=28800 or record.get('policyExpiresAt',0)/1000-now<=129600):
+              raise SystemExit('Renewal freshness deadline approaching. Check publisher and policy.')
