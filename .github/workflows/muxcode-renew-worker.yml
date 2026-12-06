@@ -71,4 +71,4 @@ jobs:
                   sys.path.insert(0,str(root));from free_worker import execute
                   execute(root,config,work)
 
-          main({'bundleCommit': 'f2e103391f3660b69972bb6f6e74ac5240cdc56c', 'stateGenesis': 'b71933475403800280b3a7b184e1afecbaa588da', 'bundleSha256': '2027fe9f5664bb2d50a13b29f6e993e53f78e20ff62a35ee8b5d84e18e3f0459', 'escrowGrantId': '5ee73508c6420c8017eb96619bfb74234fd214a2bf340cb521ab960dfaca0ac1', 'gateOriginSha256': '677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05', 'writerSharesSha256': 'cf3b33c412b61db9260f1d3e9ed59091c9b7615801d15e13b768f030a05ae53f'})
+          main({'bundleCommit': '1f9ca6010ae5150a1517723369f7ec58e1e53187', 'stateGenesis': 'b71933475403800280b3a7b184e1afecbaa588da', 'bundleSha256': '7d08d004720f136c1b58eeee707f0b3346180c9f9e9e333a09fa6903923ae3a9', 'escrowGrantId': '11e76ee69ab3ce4dfc7e95f795f37b378b7c646591b8f1eb43be685b0d34953a', 'gateOriginSha256': '677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05', 'writerSharesSha256': '0cb1983a0bee6a9e78c35784ad554633730165abf00800a76b37541821f713e7'})
