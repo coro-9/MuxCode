@@ -59,6 +59,46 @@ const reviewedWorkspaceReleases = Object.freeze([
         "evidenceSha256": "129f3353881acbc2f7844f7509e52123a81d5130ddb5abafaf2e6fdf17ba0e7e"
       }
     }
+  },
+  {
+    "version": "1.0.4",
+    "sourceCommit": "94f57c75282974a7fca041adc85338da8d4e62b2",
+    "asarSha256": "970cf7cb4feeff58f4005a4d0beef19f4bac65935378fe8f53fd13bb5d621276",
+    "executableSha256": "e9f2785e42b3551e2332f1457ce877d9aeab27d1ab28dc1780fdc3f3487276b1",
+    "mainBundleSha256": "8bb39049d68929c080c3336c0ba248f902ae7c22d459e122b53d82fe50e89d19",
+    "accessMode": "existing-grants-and-web",
+    "googleDesktopClientId": "895495946972-epmebsqi1jp60eh418d3gdvsi0rlot3n.apps.googleusercontent.com",
+    "modeEvidenceSha256": "5966fa36a673ddb4297d3aafdbbed5df33cc5df83ea69edf9420b2614a80d924",
+    "flows": {
+      "connection-identity-and-human-ui": {
+        "disposition": "on-device",
+        "evidenceSha256": "63e24d219ec43c4668450ac4fc9a82c9767cca07e14e8511dec7a30e117bb1c5"
+      },
+      "codex-copilot-and-mcp-connector-tools": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "5883e7609dd4e0b07bd883c2297cfb8ea60228c6b8417b2d1f14411753c5f80a"
+      },
+      "local-native-connector-and-optional-review": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "c23471b4682a6dfe532a1ee18f3125bf20b70fe28d0916ca18845600ac439c13"
+      },
+      "personal-gmail-and-drive-host-tools": {
+        "disposition": "host-only",
+        "evidenceSha256": "fdc1f4c9f0a865c7790feb1ce052225c842ab29520259e4bb2d56516abe465d4"
+      },
+      "personal-provider-interpretation-and-summary": {
+        "disposition": "on-device",
+        "evidenceSha256": "ec2834f225071bf001c50464b8992b88672cf59e10c47f1dedab6102de91b310"
+      },
+      "history-resume-memory-and-provider-switch": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "392e072433ed6b6be91b8b414d2c13da8a629e5ad2e11cef15a6e7cce1a78f9d"
+      },
+      "bot-channel-delivery-and-background-tasks": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "8c861b3f82ed9691ba4bfad16e39ab32adc3763c611f53482c982db59c7f846f"
+      }
+    }
   }
 ]);
 
@@ -94,7 +134,7 @@ export function matchesWorkspaceRelease(review, manifest, asarSha256, now) {
 export function matchesRestrictedWorkspaceRelease(review, manifest, app) {
   return exactFields(review, ['version','accessMode','sourceCommit','googleDesktopClientId','asarSha256',
     'executableSha256','mainBundleSha256','modeEvidenceSha256','flows']) &&
-    review.version === '1.0.3' && manifest.version === review.version &&
+    ['1.0.3','1.0.4'].includes(review.version) && manifest.version === review.version &&
     review.accessMode === limitedAccess && manifest.config?.googleWorkspaceAccess === limitedAccess &&
     typeof review.sourceCommit === 'string' && /^[0-9a-f]{40}$/.test(review.sourceCommit) && digest(review.modeEvidenceSha256) &&
     typeof review.googleDesktopClientId === 'string' && review.googleDesktopClientId === manifest.config?.publisherOAuth?.googleDesktopClientId &&

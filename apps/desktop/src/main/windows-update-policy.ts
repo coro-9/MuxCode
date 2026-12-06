@@ -2,14 +2,13 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
  * Offline preflight only. These checks do not authenticate metadata, authorize a
- * download, or call Electron/Squirrel. No trusted release feed or publisher has
- * been configured. A future MAIN integration must verify signed metadata and
- * the Windows publisher independently before using any result here.
+ * download, or call Electron/Squirrel. The installed update controller reports
+ * its live status separately from the static runtime report.
  */
 export const WINDOWS_UPDATE_AVAILABILITY = Object.freeze({
-  state: 'disabled' as const,
-  reason: 'trusted-release-not-configured' as const,
-  message: 'Automatic updates are unavailable until a trusted Windows release channel is configured.',
+  state: 'unknown' as const,
+  reason: 'live-update-status-required' as const,
+  message: 'Open Help > About to see the Windows update status for this session.',
 });
 
 const PACKAGE_ID = 'muse_code_desktop_windows';

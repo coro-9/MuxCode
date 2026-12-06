@@ -1,4 +1,4 @@
-export type { AppUpdateState, AppUpdateAction, AppUpdateSession } from "./app-updates.js";
+export type { AppUpdateState, AppUpdateAction, AppUpdateSession, ManualInstallerState } from "./app-updates.js";
 import type { AppUpdateState, AppUpdateAction, AppUpdateSession } from "./app-updates.js";
 export * from './providers.js';
 export * from './reasoning.js';
@@ -65,6 +65,7 @@ export function productError(
 
 export const IPC_METHODS = [
   'app-update:open', 'app-update:status', 'app-update:action', 'app-update:close',
+  'app-update:manual-status', 'app-update:download-installer',
   'conv:file',
   'conv:reasoning',
   'provider:commands', 'provider:commandResolve', 'conv:responseRating',
@@ -920,6 +921,8 @@ export interface PreloadApi {
   appUpdateOpen?(): Promise<AppUpdateSession>;
   /** MAIN-owned automatic pass; display only, no polling or action authority. */
   observeAppUpdate?(listener: (state: AppUpdateState) => void): () => void;
+  observeManualInstaller?(listener: (state: import('./app-updates.js').ManualInstallerState) => void): () => void;
+  downloadVerifiedInstaller?(): Promise<void>;
   appUpdateStatus?(lease: string): Promise<AppUpdateState>;
   appUpdateAction?(lease: string, action: AppUpdateAction): Promise<AppUpdateState>;
   appUpdateClose?(lease: string): Promise<void>;
@@ -1319,8 +1322,8 @@ export interface RuntimeStatusReport {
     readonly kind?: 'mailto' | 'https-url';
     readonly display?: string;
   };
-  /** Honest update availability from the trusted boundary; 'disabled' is the
-   * only producible state until a reviewed feed/anchor is provisioned. */
+  /** Compatibility field for static runtime reports. The installed Windows
+   * controller publishes session status through observeAppUpdate. */
   readonly updateAvailability?: {
     readonly state: 'disabled' | string;
     readonly reason: string;

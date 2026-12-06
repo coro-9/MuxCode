@@ -4,7 +4,8 @@ import { registerAutomaticUpdateIpc } from "./app-update-ipc.js";
 import { createPublisherInstalledUpdateControllerAsync, type WindowsInstalledUpdateProvisioning } from './installed-update-runtime.js';
 import { createAutomaticUpdateDriver, type AutomaticUpdateDriver } from './update-auto.js';
 import { deriveInstalledUpdateProvisioningAsync } from './update-provisioning.js';
-import type { WindowsManualUpdateAdapter } from './windows-manual-update-adapter.js';
+import { isAuthorityStartupPhase, type AuthorityStartupPhase } from './windows-protected-update-authority.js';
+import { createManualUpdateDownloads, installedManualDownloads } from './manual-update.js';
 import { MainInstalledUpdateBarrier } from './installed-update-barrier.js';
 import {MessageFiles} from './message-files.js';
 import {messageFileAction,exportResponseAction} from './message-file-actions.js';
@@ -595,32 +596,36 @@ function startApp(): void {
       let providerShutdown = false;
       let updateBarrier: MainInstalledUpdateBarrier | undefined;
       let updateDriver: AutomaticUpdateDriver | undefined;
-      const updateShared: { adapter?: WindowsManualUpdateAdapter; initializing?: Promise<WindowsManualUpdateAdapter> } = {};
+      const manualDownloads=createManualUpdateDownloads(installedManualDownloads(desktopAppVersion(app.getVersion(),app.isPackaged),process.execPath));
       let updateProvisioning: Promise<WindowsInstalledUpdateProvisioning | null> | undefined;
-      /** Lazy one-time installed-capability derivation; the result is cached
-       * (including null/disabled) so the IPC path never re-runs OS probes. */
-      const provisionedUpdate = (): Promise<WindowsInstalledUpdateProvisioning | null> => {
-        if (updateProvisioning === undefined) {
-          try {
-            updateProvisioning = deriveInstalledUpdateProvisioningAsync({
-              platform: process.platform, execPath: process.execPath, isPackaged: app.isPackaged,
-              version: desktopAppVersion(app.getVersion(), app.isPackaged),
-              powershellExecutable: join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-              systemRoot: process.env.SystemRoot ?? 'C:\\Windows',
-              reportPhase: phase => startupMark('update-provisioning-' + phase),
-            }).then(value => { startupMark(value ? 'update-provisioning-ready' : 'update-provisioning-refused'); return value; }).catch(() => { startupMark('update-provisioning-refused'); return null; });
-          } catch { updateProvisioning = Promise.resolve(null); }
-        }
-        return updateProvisioning;
+      const updateControllerFactory = async () => {
+        let lastAuthorityPhase: AuthorityStartupPhase | undefined;
+        updateProvisioning = deriveInstalledUpdateProvisioningAsync({
+          platform: process.platform, execPath: process.execPath, isPackaged: app.isPackaged,
+          version: desktopAppVersion(app.getVersion(), app.isPackaged),
+          powershellExecutable: join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+          systemRoot: process.env.SystemRoot ?? 'C:\\Windows',
+          reportPhase: phase => {
+            lastAuthorityPhase = isAuthorityStartupPhase(phase) ? phase : undefined;
+            startupMark('update-provisioning-' + phase);
+          },
+        }).catch(() => null);
+        const provisioned = await updateProvisioning;
+        startupMark(provisioned ? 'update-provisioning-ready' : 'update-provisioning-refused');
+        // This is the sole controller for this automatic pass. A retry follows
+        // a refused read before staging and needs a fresh native dispatch binding.
+        return createPublisherInstalledUpdateControllerAsync(provisioned, updateBarrier, {},
+          phase => startupMark('update-controller-' + phase), lastAuthorityPhase);
       };
-      const updateControllerFactory = async () => createPublisherInstalledUpdateControllerAsync(await provisionedUpdate(), updateBarrier, updateShared,
-        phase => startupMark('update-controller-' + phase));
       // Construction has no effects. Only startBackground begins this one pass;
       // renderer leases can neither initialize native capabilities nor poison
       // initialization before the full application is ready.
       updateDriver = createAutomaticUpdateDriver({ controller: updateControllerFactory,
         running: () => updateBarrier?.actionable() === true });
-      updateDriver.subscribe(state => startupMark('update-state-' + state.state + ('reason' in state ? '-' + state.reason : '')));
+      updateDriver.subscribe(state => {
+        startupMark('update-state-' + state.state + ('reason' in state ? '-' + state.reason : ''));
+        manualDownloads.automaticStatus(state);
+      });
       let startupFallback: ReturnType<typeof setTimeout> | undefined;
       const startupReady = new Promise<void>(resolve => { releaseStartup = resolve; });
       const baseGuardedIpc = secureIpc(ipcMain, validSender, async channel => {
@@ -662,10 +667,12 @@ function startApp(): void {
         // Automatic update: exactly one authenticated GitHub check per launch,
         // scheduled only after startup is ready. A Squirrel first-run launch
         // belongs to the install lifecycle and skips it; the next normal
-        // launch performs it. No timers, polling or periodic checks exist.
+        // launch performs it. A rate-limited index can retry once after
+        // GitHub's reset time within this pass.
         setImmediate(() => {
           try {
             if (squirrelFirstRun) return;
+            if (app.isPackaged && process.platform==='win32') manualDownloads.begin(30_000);
             updateDriver?.begin();
           } catch { /* Update scheduling never affects application startup. */ }
         });
@@ -675,6 +682,28 @@ function startApp(): void {
         });
       };
       registerAutomaticUpdateIpc(guardedIpc, validSender, updateDriver);
+      let manualSequence=0;
+      manualDownloads.subscribe(state=>{
+        manualSequence++;
+        if(mainWindow && !mainWindow.isDestroyed())mainWindow.webContents.mainFrame.send('app-update:manual-changed',{sequence:manualSequence,state});
+      });
+      guardedIpc.handle('app-update:manual-status',(event,...args:unknown[])=>{
+        if(args.length || !validSender(event))throw Error('UPDATE_REQUEST');
+        return {sequence:manualSequence,state:manualDownloads.state()};
+      });
+      guardedIpc.handle('app-update:download-installer',async(event,...args:unknown[])=>{
+        if(args.length || !validSender(event) || !mainWindow || providerShutdown)throw Error('UPDATE_REQUEST');
+        const parent=mainWindow,lifetime=new AbortController(),stop=()=>lifetime.abort();
+        const current=()=>!lifetime.signal.aborted && !providerShutdown && !parent.isDestroyed() && validSender(event);
+        event.sender.once('did-start-navigation',stop);event.sender.once('destroyed',stop);
+        try{
+          await manualDownloads.download(async()=>{
+            const choice=await dialog.showOpenDialog(parent,{title:'Save the verified MuxCode installer',defaultPath:app.getPath('downloads'),
+              properties:['openDirectory','createDirectory']});
+            return !choice.canceled && choice.filePaths.length===1?choice.filePaths[0]:undefined;
+          },file=>shell.showItemInFolder(file),current,lifetime.signal);
+        }finally{event.sender.removeListener('did-start-navigation',stop);event.sender.removeListener('destroyed',stop);}
+      });
       guardedIpc.handle('startup:mark', (_event, phase: unknown) => {
         if (!['first-frame','interactive'].includes(String(phase))) throw new Error('IPC_ARG: startup');
         startupMark('renderer-' + phase);
@@ -1538,6 +1567,7 @@ function startApp(): void {
       });
       app.on('will-quit', () => {
         updateDriver?.dispose();
+        manualDownloads.dispose();
         terminalTasks.dispose();
         muxBoost.killOnExit();
         try {

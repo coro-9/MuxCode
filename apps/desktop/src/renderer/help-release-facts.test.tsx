@@ -45,13 +45,22 @@ describe('help surface release facts', () => {
     assert.ok(html.includes('does not send a report'), 'honesty retained when configured');
   });
 
-  it('about view shows the honest update availability line', () => {
-    const configured = renderToStaticMarkup(h(HelpSurface, {
-      ...base, view: 'about',
-      updateMessage: 'Automatic updates are unavailable until a trusted Windows release channel is configured.',
-    }));
-    assert.ok(configured.includes('trusted Windows release channel'));
-    const absent = renderToStaticMarkup(h(HelpSurface, { ...base, view: 'about' }));
-    assert.ok(absent.includes('trusted Windows release channel'), 'same honest line without the seam');
+  it('shows the observed Windows update state and keeps an unknown status neutral', () => {
+    for (const [update, expected] of [
+      [undefined, 'status is unavailable'],
+      [{ state: 'checking', reason: 'authenticating-release' }, 'Checking the signed Windows release'],
+      [{ state: 'checking', reason: 'waiting-for-github-rate-limit' }, 'retry once after the limit resets'],
+      [{ state: 'downloading', reason: 'approved-download' }, 'Downloading and verifying'],
+      [{ state: 'blocked', reason: 'github-rate-limited' }, 'GitHub temporarily limited'],
+      [{ state: 'disabled', reason: 'installed-security-capability-unconfigured' }, 'enrollment could not be confirmed'],
+      [{ state: 'disabled', reason: 'authority-helper-absent' }, 'update helper is missing'],
+      [{ state: 'disabled', reason: 'authority-bootstrap' }, 'protected Windows update service'],
+      [{ state: 'disabled', reason: 'authority-observation' }, 'signed time, policy'],
+      [{ state: 'current', reason: 'version-not-advanced' }, 'No newer eligible Windows release'],
+      [{ state: 'current', reason: 'update-prepared-for-normal-exit' }, 'ready to install when you quit'],
+    ] as const) {
+      const html = renderToStaticMarkup(h(HelpSurface, { ...base, view: 'about', update }));
+      assert.ok(html.includes(expected), expected);
+    }
   });
 });

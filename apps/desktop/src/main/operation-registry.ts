@@ -1,5 +1,25 @@
 /** Explicit MAIN registration census. Entries do not grant authority; the handler and effect scopes enforce it. */
 export const OPERATION_REGISTRY={
+  "app-update:manual-status": {
+    "principal":"Current trusted application window and main frame",
+    "resolver":"MAIN verified installer discovery",
+    "scope":"Current installed Windows application",
+    "availability":"Passive status for Studio and MuxBot",
+    "schema":"Zero arguments",
+    "policy":"Validate the sender and return the current display state",
+    "effect":"Read in-memory status",
+    "projection":"Sequence number, state and verified version when available"
+  },
+  "app-update:download-installer": {
+    "principal":"Current trusted application window and main frame",
+    "resolver":"MAIN selects the signed release and installer binding",
+    "scope":"Save a verified Windows installer in the native folder chooser",
+    "availability":"Requires an independently authenticated newer release",
+    "schema":"Zero arguments",
+    "policy":"Recheck the frame, protected policy, signature, file digest and size before publishing",
+    "effect":"Save the verified file and reveal it in Explorer",
+    "projection":"Void"
+  },
   "app-update:open": {"principal":"Current trusted MAIN window and main frame; app-wide in Studio and MuxBot, never a guest/subframe","resolver":"MAIN update controller with frame-owned opaque lease; no conversation/project/provider authority","scope":"Current installed application update only; no provider, file-disclosure or conversation grant","availability":"Registered by registerAppUpdateIpc through secureIpc and conversationAuthorityIpc; unconfigured dependencies fail closed","schema":"Zero arguments; no renderer feed, URL, identity or version","policy":"Current sender/frame revalidated; replaces only this frame-owned update lease; no install/restart consent","effect":"Passive discovery only when trusted installed capability, source, clock and ledger exist","projection":"Opaque lease and bounded authenticated update state; no remote content"},
   "app-update:status": {"principal":"Current trusted MAIN window and main frame; app-wide in Studio and MuxBot, never a guest/subframe","resolver":"MAIN update controller with frame-owned opaque lease; no conversation/project/provider authority","scope":"Current installed application update only; no provider, file-disclosure or conversation grant","availability":"Registered by registerAppUpdateIpc through secureIpc and conversationAuthorityIpc; unconfigured dependencies fail closed","schema":"Exact current opaque lease only","policy":"Current sender/frame and owned lease; revalidate security state before projection","effect":"Read update status only; no download, install or restart","projection":"Bounded update state and earned opaque consent token only"},
   "app-update:action": {"principal":"Current trusted MAIN window and main frame; app-wide in Studio and MuxBot, never a guest/subframe","resolver":"MAIN update controller with frame-owned opaque lease; no conversation/project/provider authority","scope":"Current installed application update only; no provider, file-disclosure or conversation grant","availability":"Registered by registerAppUpdateIpc through secureIpc and conversationAuthorityIpc; unconfigured dependencies fail closed","schema":"Current lease plus exact kind/token/approved:true object; no URL/version/configuration","policy":"Current sender/frame/lease, single-use earned token and live security state; explicit Download & Install; separate restart approval plus idle/saved-state admission lock","effect":"Verify quarantined bytes/package before committing acceptance and preparing; restart only at final revalidated boundary","projection":"Bounded current update state; stale asynchronous replies withheld"},

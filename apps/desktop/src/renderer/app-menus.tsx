@@ -1,4 +1,4 @@
-import { actionableUpdate, AppUpdateDialog, AppUpdateGlyph, useAppUpdate, type AppUpdatePresentation } from "./app-update-menu.js";
+import { actionableUpdate, AppUpdateDialog, AppUpdateGlyph, type AppUpdatePresentation } from "./app-update-menu.js";
 // App menu bar (beta.12.5): File / View / Tools / Help as a canonical command
 // registry. The menus and the keyboard shortcuts both execute registry
 // commands — a visible menu item that cannot run is a contract violation,
@@ -169,15 +169,13 @@ export function menuItems(
 }
 
 export function AppMenuBar(props: {
-  updateScope?: string;
-  update?: AppUpdatePresentation;
+  update: AppUpdatePresentation;
   t: typeof en;
   registry: CommandRegistry;
   recents: readonly RecentProjectItem[];
   onOpenRecent: (id: string) => void;
 }): React.ReactElement {
-  const { t } = props;
-  const update = useAppUpdate(props.updateScope ?? "app", props.update);
+  const { t, update } = props;
   const available = actionableUpdate(update.state);
   const [updateOpen, setUpdateOpen] = useState(false);
   useEffect(() => { if (!available) setFocusIndex(i => i === 4 ? 3 : i); if (!available && update.state.state !== "downloading" && update.state.state !== "restart-awaiting-approval") setUpdateOpen(false); }, [available, update.state.state]);

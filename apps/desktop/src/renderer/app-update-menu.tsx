@@ -1,9 +1,20 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import type { AppUpdateAction, AppUpdateState, PreloadApi } from '@muse-code-desktop/shared-contracts';
+import type { AppUpdateAction, AppUpdateState, ManualInstallerState, PreloadApi } from '@muse-code-desktop/shared-contracts';
+import type { en } from './locales/en.js';
 import { Dialog } from './primitives.js';
 
 const unavailable: AppUpdateState = { state: 'unconfigured', reason: 'trusted-release-not-configured' };
+export function ManualDownloadButton({state,t,download}:{state:ManualInstallerState;t:typeof en;download:()=>void}):React.ReactElement|null {
+  if(state.state==='unavailable'||state.state==='current'||!('version' in state)||!/^\d+\.\d+\.\d+$/.test(state.version))return null;
+  if(state.state==='available')return <button className="manual-update-download" type="button" title={t.downloadUpdate+' · '+state.version} onClick={download}><AppUpdateGlyph/>{t.downloadUpdate}</button>;
+  return <span className="manual-update-status" role="status">{state.state==='saving'?t.savingUpdate:state.state==='saved'?t.savedUpdate:t.failedUpdate}</span>;
+}
+export function ManualUpdateControl({t}:{t:typeof en}) {
+  const [state,setState]=useState<ManualInstallerState>({state:'unavailable'});
+  useEffect(()=>window.museCode?.observeManualInstaller?.(setState),[]);
+  return <ManualDownloadButton t={t} state={state} download={()=>{void window.museCode?.downloadVerifiedInstaller?.().catch(()=>{});}}/>;
+}
 export function actionableUpdate(state: AppUpdateState | undefined): state is Extract<AppUpdateState, { state: 'verified-available' }> {
   return state?.state === 'verified-available' && state.actionable === true &&
     /^[0-9a-f-]{36}$/.test(state.offerId) && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(state.version) && /^[a-z0-9][a-z0-9.-]{0,127}$/.test(state.issuer);
@@ -11,11 +22,10 @@ export function actionableUpdate(state: AppUpdateState | undefined): state is Ex
 export interface AppUpdatePresentation { readonly state: AppUpdateState; readonly action: (action: AppUpdateAction) => void }
 /** Navigation owns only a display subscription. MAIN owns the automatic pass;
  * mounting, unmounting and status rendering cannot start or cancel updates. */
-export function useAppUpdate(scope: string, override?: AppUpdatePresentation): AppUpdatePresentation {
+export function useAppUpdate(scope: string): AppUpdatePresentation {
   const [snapshot, setSnapshot] = useState<{ scope: string; state: AppUpdateState }>({ scope, state: unavailable });
   const scopeRef = useRef(scope); scopeRef.current = scope;
   useEffect(() => {
-    if (override) return;
     const api: PreloadApi | undefined = typeof window === 'undefined' ? undefined : window.museCode;
     if (!api?.observeAppUpdate) return;
     let live = true;
@@ -23,8 +33,8 @@ export function useAppUpdate(scope: string, override?: AppUpdatePresentation): A
     setState(unavailable);
     const stop = api.observeAppUpdate(setState);
     return () => { live = false; stop(); };
-  }, [scope, override]);
-  return override ?? { state: snapshot.scope === scope ? snapshot.state : unavailable, action: () => {} };
+  }, [scope]);
+  return { state: snapshot.scope === scope ? snapshot.state : unavailable, action: () => {} };
 }
 export function AppUpdateDialog({ update, close }: { update: AppUpdatePresentation; close: () => void }): React.ReactElement | null {
   const s = update.state;

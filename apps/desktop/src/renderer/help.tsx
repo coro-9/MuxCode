@@ -2,7 +2,7 @@
 // surface — no dead placeholders, no unverified external links.
 
 import * as React from 'react';
-import type { RuntimeStatusReport } from '@muse-code-desktop/shared-contracts';
+import type { AppUpdateState, RuntimeStatusReport } from '@muse-code-desktop/shared-contracts';
 import type { en } from './locales/en.js';
 import { Dialog, ProductMark } from './primitives.js';
 import { copyDiagnosticsText } from './diagnostics-clipboard.js';
@@ -21,8 +21,42 @@ interface HelpSurfaceProps {
    * renderer cannot supply or widen the value.
    */
   readonly supportContact?: RuntimeStatusReport['supportContact'];
-  readonly updateMessage?: string;
+  readonly update?: AppUpdateState;
   readonly onClose: () => void;
+}
+
+function updateMessage(update?: AppUpdateState): string {
+  switch (update?.state) {
+    case 'checking':
+      if (update.reason === 'waiting-for-github-rate-limit') return 'GitHub temporarily limited update checks. Keep MuxCode open and it will retry once after the limit resets.';
+      return 'Checking the signed Windows release on GitHub.';
+    case 'verified-available':
+      return 'A verified Windows update is available.';
+    case 'downloading':
+      return 'Downloading and verifying the Windows update. Keep MuxCode open.';
+    case 'restart-awaiting-approval':
+      return 'The update is ready to install when you quit MuxCode normally.';
+    case 'current':
+      if (update.reason === 'update-prepared-for-normal-exit') return 'The update is ready to install when you quit MuxCode normally.';
+      if (update.reason === 'accepted-preparation-expired') return 'The staged update expired. MuxCode will check for a newer eligible release.';
+      return 'No newer eligible Windows release was found.';
+    case 'disabled':
+      if (update.reason === 'authority-helper-absent') return 'The Windows update helper is missing. Run the official Setup for your installed version to complete enrollment.';
+      if (update.reason === 'authority-protection') return 'Windows could not verify the installed update helper or its permissions.';
+      if (update.reason === 'authority-bootstrap') return 'MuxCode could not connect to its protected Windows update service. Open MuxCode normally under the account that installed it.';
+      if (update.reason === 'authority-identity' || update.reason === 'authority-executable') return 'The running MuxCode copy could not be matched to the enrolled Windows installation.';
+      if (update.reason === 'authority-observation') return 'The Windows update service could not verify its signed time, policy, or saved update record.';
+      if (update.reason === 'installed-security-capability-unconfigured') return 'Windows update enrollment could not be confirmed for this installation. Open MuxCode under the account that installed it and check the original Setup result.';
+      return 'Windows updates are unavailable in this session.';
+    case 'blocked':
+    case 'error':
+      if (update.reason === 'github-rate-limited') return 'GitHub temporarily limited update checks on this network. Reopen MuxCode after the limit resets.';
+      if (update.reason === 'github-discovery-rejected') return 'MuxCode could not verify the release from GitHub. Check your connection and reopen MuxCode later.';
+      if (update.reason === 'update-download-deadline') return 'The package download timed out. Reopen MuxCode to try again.';
+      return 'The Windows update check could not finish. Copy the startup timing file if you contact support.';
+    default:
+      return 'Windows update status is unavailable for this session.';
+  }
 }
 
 /** One presentation of MAIN's validated status in About and Report Bug. Text
@@ -67,8 +101,7 @@ export function HelpSurface(props: HelpSurfaceProps): React.ReactElement {
             <dt>{t.helpChannel}</dt>
             <dd>beta</dd>
             <dt>Updates</dt>
-            <dd>{props.updateMessage ??
-              'Automatic updates are unavailable until a trusted Windows release channel is configured.'}</dd>
+            <dd>{updateMessage(props.update)}</dd>
           </dl>
           <SupportContactNotice contact={props.supportContact} />
         </div>

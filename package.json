@@ -1,6 +1,6 @@
 {
   "name": "muse-code-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "description": "MuxCode — Independent desktop coding client",

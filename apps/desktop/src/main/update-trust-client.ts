@@ -4,7 +4,7 @@ import { stableUpdateVersion } from './github-update-discovery.js';
 import { authenticateUpdateKeyPolicy, authorizeUpdateKey, exactUpdateObject, updateCounter, updateDigest, validUpdateTime, verifyUpdateKeyPolicy,
   type UpdateAuthorization, type UpdateAuthorizationClaim, type UpdateTimeBounds } from './update-key-policy.js';
 import { parseUpdateTrustAnchor } from './windows-update-signature.js';
-import { openInstalledAuthoritySession, openInstalledAuthoritySessionAsync, UpdateAuthorityCancelled, type ProtectedAuthoritySession } from './windows-protected-update-authority.js';
+import { openInstalledAuthoritySession, openInstalledAuthoritySessionAsync, UpdateAuthorityCancelled, type AuthorityStartupPhase, type ProtectedAuthoritySession } from './windows-protected-update-authority.js';
 import type { ManualSquirrelLaunch } from './windows-update-native.js';
 
 export interface UpdateWitnessState { readonly revision: number; readonly sha256: string }
@@ -71,9 +71,10 @@ export function openQualifiedWindowsUpdateTrust(): QualifiedNativeUpdateTrust | 
   native.clock();
   return native;
 }
-export async function openQualifiedWindowsUpdateTrustAsync(): Promise<QualifiedNativeUpdateTrust | null> {
-  const session = await openInstalledAuthoritySessionAsync();
+export async function openQualifiedWindowsUpdateTrustAsync(report?: (phase: AuthorityStartupPhase) => void): Promise<QualifiedNativeUpdateTrust | null> {
+  const session = await openInstalledAuthoritySessionAsync(report);
   if (!session) return null;
+  report?.('authority-evidence');
   const native = nativeTrust(session);
   await native.asynchronous.observe();
   return native;

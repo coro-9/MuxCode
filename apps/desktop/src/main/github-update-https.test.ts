@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { generateKeyPairSync } from 'node:crypto';
-import { readGitHubBytes, type GitHubHop, type GitHubUpdateSource } from './github-update-discovery.js';
+import { GitHubRateLimitError, readGitHubBytes, type GitHubHop, type GitHubUpdateSource } from './github-update-discovery.js';
 import { createGitHubHttpsTransport, type GitHubHttpsRequest } from './github-update-https.js';
 
 const api = 'https://api.github.com/repos/TEST-ONLY/offline-fixture/releases/latest';
@@ -38,6 +38,33 @@ async function bytes(hop: GitHubHop): Promise<string> {
   for await (const chunk of hop.body) chunks.push(chunk);
   return Buffer.concat(chunks).toString();
 }
+
+test('recognizes an exhausted API quota without accepting the response as release data', async () => {
+  for (const [status, headers, url, reason] of [
+    [403, { 'x-ratelimit-remaining': '0' }, api, 'github-rate-limited'],
+    [429, {}, api, 'github-rate-limited'],
+    [403, {}, api, 'update-response-bounds'],
+    [403, { 'x-ratelimit-remaining': '0' }, cdn, 'update-response-bounds'],
+  ] as const) {
+    const f = fixture({ status, headers });
+    await assert.rejects(f.transport(url, 512, new AbortController().signal), { message: reason });
+    assert.equal(f.calls.length, 1);
+  }
+});
+
+test('rate limit waits use the later server deadline and leave unbounded delays to the next launch', async () => {
+  const date = 'Sun, 06 Dec 2026 00:00:00 GMT', time = Date.parse(date) / 1000;
+  for (const [headers, expected] of [
+    [{ date, 'x-ratelimit-reset': String(time + 25), 'retry-after': '12' }, 26_000],
+    [{ 'retry-after': '45' }, 46_000],
+    [{ 'retry-after': '7000' }, undefined],
+    [{ 'x-ratelimit-reset': 'invalid' }, undefined],
+  ] as const) {
+    const f = fixture({ status: 429, headers });
+    await assert.rejects(f.transport(api, 512, new AbortController().signal), (e: unknown) =>
+      e instanceof GitHubRateLimitError && e.retryDelayMs === expected);
+  }
+});
 
 test('raw TLS request options and bounded body use one injected request', async () => {
   const f = fixture(), signal = new AbortController().signal;

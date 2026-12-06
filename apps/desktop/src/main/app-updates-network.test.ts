@@ -1,6 +1,49 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { updateFixture } from './app-updates.fixture.js';
+import { GitHubRateLimitError } from './github-update-discovery.js';
+
+test('a rate-limited discovery is reported without accepting or downloading a release', async () => {
+  const f = updateFixture(), before = f.ledger.read();
+  f.beforeHop = async () => { throw Error('github-rate-limited'); };
+  assert.deepEqual(await f.controller.check(() => true), { state: 'blocked', reason: 'github-rate-limited' });
+  assert.deepEqual(f.ledger.read(), before);
+  assert.equal(f.effects.length, 0);
+});
+
+test('retries only the public index once and still authenticates the signed offer', async () => {
+  const keepAlive = setTimeout(() => {}, 2_000);
+  try {
+    for (const limitedTwice of [false, true]) {
+      const f = updateFixture(), before = f.ledger.read(), reasons: string[] = [];
+      f.controller.subscribe(state => { if ('reason' in state) reasons.push(state.reason); });
+      let lookups = 0;
+      f.beforeHop = async url => {
+        if (url.endsWith('/releases/latest') && (++lookups === 1 || limitedTwice)) throw new GitHubRateLimitError(1);
+      };
+      const result = await f.controller.check(() => true);
+      assert.equal(result.state, limitedTwice ? 'blocked' : 'verified-available');
+      assert.equal(lookups, 2);
+      assert.equal(reasons.filter(r => r === 'waiting-for-github-rate-limit').length, 1);
+      assert.deepEqual(f.ledger.read(), before);
+      if (limitedTwice) assert.equal(f.requests.length, 2);
+    }
+  } finally { clearTimeout(keepAlive); }
+});
+
+test('cancelling during a rate limit wait stops the retry', async () => {
+  const f = updateFixture(), before = f.ledger.read();
+  const waiting = new Promise<void>(resolve => f.controller.subscribe(state => {
+    if ('reason' in state && state.reason === 'waiting-for-github-rate-limit') resolve();
+  }));
+  f.beforeHop = async () => { throw new GitHubRateLimitError(60_000); };
+  const pass = f.controller.check(() => true);
+  await waiting;
+  f.controller.invalidate();
+  assert.equal((await pass).state, 'blocked');
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(f.ledger.read(), before);
+});
 
 async function available() {
   const f = updateFixture(), state = await f.controller.check(() => true);

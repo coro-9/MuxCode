@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { createHash, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { createAutomaticUpdateDriver } from './update-auto.js';
+import { createPublisherInstalledUpdateControllerAsync } from './installed-update-runtime.js';
 import { deriveInstalledUpdateProvisioning } from './update-provisioning.js';
 import { createRegistryUpdateWitness } from './windows-registry-witness.js';
 import { createWindowsUpdateNative, type ManualSquirrelLaunch, type WindowsFileInspection, type WindowsUpdateOs, type WindowsUpdateNativeOptions } from './windows-update-native.js';
@@ -163,6 +164,42 @@ test('no eligible update keeps state current with zero staging', async () => {
   const d = x.driver(); d.begin();
   assert.equal((await settle(d)).state, 'current');
   assert.deepEqual(fs.readdirSync(x.staging).filter(n => n.startsWith('accepted-')), []);
+});
+
+test('a refused Windows bootstrap can recover, authenticate and stage in the same process', async () => {
+  const x = fixture();
+  let attempt = 0;
+  let retry: (() => void) | undefined;
+  const driver = createAutomaticUpdateDriver({
+    controller: () => ++attempt === 1
+      ? createPublisherInstalledUpdateControllerAsync(null, undefined, {}, undefined, 'authority-bootstrap')
+      : x.controller(),
+    running: () => true,
+    scheduleRetry: (run, ms) => { assert.equal(ms, 5000); retry = run; return () => { retry = undefined; }; },
+  });
+  driver.begin();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(driver.presentation().state, 'disabled');
+  assert.equal(x.f.requests.length, 0);
+  assert.ok(retry); retry();
+  assert.equal((await settle(driver)).state, 'restart-awaiting-approval');
+  assert.equal(attempt, 2); assert.equal(x.f.requests.length, 3);
+  driver.dispose();
+});
+
+test('a failed helper integrity check never schedules a retry, and quit cancels a transient retry', async () => {
+  for (const phase of ['authority-protection', 'authority-bootstrap'] as const) {
+    let queued = false, cancelled = false;
+    const driver = createAutomaticUpdateDriver({
+      controller: () => createPublisherInstalledUpdateControllerAsync(null, undefined, {}, undefined, phase),
+      running: () => true, scheduleRetry: () => { queued = true; return () => { cancelled = true; }; },
+    });
+    driver.begin();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(queued, phase === 'authority-bootstrap');
+    driver.dispose();
+    assert.equal(cancelled, queued);
+  }
 });
 
 test('network failure blocks the update pass without affecting startup or shutdown', async () => {

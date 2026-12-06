@@ -1,4 +1,6 @@
 import { createHash, createPublicKey } from 'node:crypto';
+import { UpdateAuthorityReadUnavailable } from './update-authority-read-error.js';
+import { setTimeout as delay } from 'node:timers/promises';
 import { authenticateWindowsUpdateMetadata, type AuthenticatedUpdateMetadata, type PublisherUpdateConfig } from './windows-update-workflow.js';
 import { parseUpdateTrustAnchor } from './windows-update-signature.js';
 
@@ -42,11 +44,15 @@ export interface GitHubHop {
  * Adapter must enforce normal certificate validation, abort and a total deadline
  * including the body. No production implementation is provisioned in this campaign. */
 export type GitHubTransport = (url: string, cap: number, signal: AbortSignal) => Promise<GitHubHop>;
+export class GitHubRateLimitError extends Error {
+  constructor(readonly retryDelayMs?: number) { super('github-rate-limited'); }
+}
 export interface DiscoveryContext {
   readonly signal: AbortSignal;
   readonly current: () => boolean;
   readonly now: () => number;
   readonly currentTime?: () => Promise<number>;
+  readonly rateLimitWait?: (waiting: boolean) => void;
   readonly installedVersion: string;
   readonly lastAcceptedVersion: string;
   /** MAIN-only exact receipt already accepted for preparation; revalidation is
@@ -83,11 +89,16 @@ function redirectAllowed(value: string, source: GitHubUpdateSource): boolean {
 /** Exactly zero API redirects / at most one approved asset redirect. CDN bytes
  * still require the independent signed metadata or artifact hash/length chain. */
 export async function* readGitHubBytes(source: GitHubUpdateSource, transport: GitHubTransport, url: string,
-  cap: number, asset: boolean, context: DiscoveryContext): AsyncGenerator<Uint8Array> {
+  cap: number, asset: boolean, context: DiscoveryContext, manualAsset?: { version: string; kind: 'binding' | 'installer' }): AsyncGenerator<Uint8Array> {
   const api = `https://api.github.com/repos/${source.owner}/${source.repository}/releases/latest`;
   const prefix = `https://github.com/${source.owner}/${source.repository}/releases/download/v`;
-  if (!validGitHubSource(source) || !Number.isSafeInteger(cap) || cap <= 0 || cap > (asset ? url.endsWith('muxcode-update.json') ? 128 * 1024 : source.publisher.maxArtifactBytes : 512 * 1024) ||
-      (asset ? !url.startsWith(prefix) || !/^\d+\.\d+\.\d+\/(?:muxcode-update\.json|muse_code_desktop_windows-\d+\.\d+\.\d+-full\.nupkg)$/.test(url.slice(prefix.length)) : url !== api)) throw Error('request-boundary-invalid');
+  if (!validGitHubSource(source) || !Number.isSafeInteger(cap) || cap <= 0 || cap > (asset ? url.endsWith('.json') ? 128 * 1024 : source.publisher.maxArtifactBytes : 512 * 1024)) throw Error('request-boundary-invalid');
+  if (manualAsset) {
+    const name = manualAsset.kind === 'binding' ? 'muxcode-installer.json' : 'MuxCode-Desktop-Windows-Setup-x64.exe';
+    if (!asset || !stableUpdateVersion(manualAsset.version) || url !== prefix + manualAsset.version + '/' + name) throw Error('request-boundary-invalid');
+  } else if (asset ? !url.startsWith(prefix) || !/^\d+\.\d+\.\d+\/(?:muxcode-update\.json|muse_code_desktop_windows-\d+\.\d+\.\d+-full\.nupkg)$/.test(url.slice(prefix.length)) : url !== api) {
+    throw Error('request-boundary-invalid');
+  }
   let response: GitHubHop | undefined;
   try {
     insist(context); response = await transport(url, cap, context.signal); insist(context);
@@ -120,7 +131,19 @@ export async function discoverGitHubUpdate(source: GitHubUpdateSource, transport
   source = structuredClone(source);
   const api = `https://api.github.com/repos/${source.owner}/${source.repository}/releases/latest`;
   try {
-    const raw = await collect(source, transport, api, 512 * 1024, false, context);
+    const readIndex = () => collect(source, transport, api, 512 * 1024, false, context);
+    let raw: Buffer;
+    try {
+      raw = await readIndex();
+    } catch (error) {
+      if (!(error instanceof GitHubRateLimitError) || error.retryDelayMs === undefined || !context.rateLimitWait) throw error;
+      insist(context);
+      context.rateLimitWait(true);
+      await delay(error.retryDelayMs, undefined, { signal: context.signal, ref: false });
+      insist(context);
+      context.rateLimitWait(false);
+      raw = await readIndex();
+    }
     const release = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
     if (!release || typeof release !== 'object' || release.draft !== false || release.prerelease !== false ||
         typeof release.tag_name !== 'string' || !release.tag_name.startsWith('v') || !stableUpdateVersion(release.tag_name.slice(1))) throw Error('release-unsupported');
@@ -156,5 +179,10 @@ export async function discoverGitHubUpdate(source: GitHubUpdateSource, transport
     if (!auth.ok) return auth;
     if (auth.descriptor.version !== version || auth.descriptor.artifactBytes !== release.assets.find((a: any) => a.name === expected[1]).size) throw Error('asset-binding-mismatch');
     insist(context); return auth;
-  } catch { return { ok: false, reason: context.signal.aborted || !context.current() ? 'update-context-stale' : 'github-discovery-rejected' }; }
+  } catch (error) {
+    if (context.signal.aborted || !context.current()) return { ok: false, reason: 'update-context-stale' };
+    if (error instanceof UpdateAuthorityReadUnavailable) throw error;
+    return { ok: false, reason: error instanceof Error && error.message === 'github-rate-limited'
+      ? 'github-rate-limited' : 'github-discovery-rejected' };
+  }
 }

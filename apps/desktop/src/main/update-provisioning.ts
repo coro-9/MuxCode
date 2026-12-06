@@ -12,6 +12,8 @@ import type { UpdateLedgerWitness } from './update-security-ledger.js';
 import { createWindowsUpdateOs, assertWindowsUpdateAcl, assertWindowsUpdateSignature, type WindowsFileInspection } from './windows-update-native.js';
 import type { WindowsInstalledUpdateProvisioning } from './installed-update-runtime.js';
 import type { ManualUpdateAdapter } from './app-updates.js';
+import type { AuthorityStartupPhase } from './windows-protected-update-authority.js';
+import { UpdateAuthorityReadUnavailable } from './update-authority-read-error.js';
 
 // Exact branded binary pin, usable only under explicitly approved manifest mode.
 export const MUXCODE_UPDATE_EXE_SHA256 = '0ae2c4de192bf40cc623d59f52b6b2f57f2792a7f7aa7085487dcf31f1f41270';
@@ -19,7 +21,7 @@ export interface InstalledUpdateEnvironment {
   readonly platform: string; readonly execPath: string; readonly isPackaged: boolean;
   readonly version: string; readonly powershellExecutable: string; readonly systemRoot: string;
   /** Fixed local diagnostic codes only; never an input to trust decisions. */
-  readonly reportPhase?: (phase: 'eligibility' | 'authority' | 'installation-binding' | 'installed-acl' | 'installed-hashes' | 'staging' | 'protected-observation' | StagingDiagnosticPhase) => void;
+  readonly reportPhase?: (phase: 'eligibility' | 'authority' | 'installation-binding' | 'installed-acl' | 'installed-hashes' | 'staging' | 'protected-observation' | StagingDiagnosticPhase | AuthorityStartupPhase) => void;
 }
 export interface InstalledProvisioningIo {
   inspect(file: string, signature: boolean, parent: boolean): WindowsFileInspection;
@@ -135,8 +137,10 @@ function* provisioningSteps(env: InstalledUpdateEnvironment, io: InstalledProvis
     if(env.platform!=='win32'||!env.isPackaged||!stableUpdateVersion(env.version)||!source) return null;
     if(!trust){
       phase('authority');
-      const security: QualifiedNativeUpdateTrust | null = yield () => asynchronous ? openQualifiedWindowsUpdateTrustAsync() : openQualifiedWindowsUpdateTrust();
-      if(!security||security.installation.version!==env.version||path.resolve(security.installation.mainPath).toLowerCase()!==path.resolve(env.execPath).toLowerCase())return null;
+      const security: QualifiedNativeUpdateTrust | null = yield () => asynchronous ? openQualifiedWindowsUpdateTrustAsync(phase) : openQualifiedWindowsUpdateTrust();
+      if (!security) return null;
+      phase('authority-executable');
+      if(security.installation.version!==env.version||path.resolve(security.installation.mainPath).toLowerCase()!==path.resolve(env.execPath).toLowerCase())return null;
       trust={security,installationId:security.contract.installationId,publisherSignature:security.installation.publisherSignature,
         updaterSha256:security.installation.updaterSha256,updaterCertificateSha256:security.installation.updaterCertificateSha256,
         mainSha256:security.installation.mainSha256,clock:security.clock,witness:security.witness,allowInitialize:true};
@@ -186,7 +190,10 @@ function* provisioningSteps(env: InstalledUpdateEnvironment, io: InstalledProvis
     return{identity,installRoot,directory,ownerSid,updaterSha256:trust.updaterSha256,updaterCertificateSha256:trust.updaterCertificateSha256,protectedDispatch:trust.security.dispatchAfterExit,
       powershellExecutable:env.powershellExecutable,maxArtifactBytes:source.publisher.maxArtifactBytes,publisherSignature:mode,mainSha256:trust.mainSha256,clock:trust.clock,ledger,authorize:trust.security.authorize,
       ...(asynchronous ? { asynchronous: security.asynchronous } : {})};
-  }catch{return null;}
+  } catch (error) {
+    if (error instanceof UpdateAuthorityReadUnavailable) env.reportPhase?.('authority-observation');
+    return null;
+  }
 }
 async function provisionWindowsUpdateDirectoryAsync(powershellExecutable: string, directory: string, ownerSid: string, systemRoot: string, reportFailure?: (code: StagingDiagnosticPhase) => void): Promise<void> {
   if (!path.isAbsolute(powershellExecutable) || !/[\\/]System32[\\/]WindowsPowerShell[\\/]v1\.0[\\/]powershell\.exe$/i.test(powershellExecutable) || !/^S-1-5-21-\d+-\d+-\d+-\d+$/.test(ownerSid)) throw Error('provisioning-identity');

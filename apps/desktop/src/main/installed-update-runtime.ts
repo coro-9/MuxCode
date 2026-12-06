@@ -2,6 +2,7 @@ import type { UpdateAuthorization } from './update-key-policy.js';
 import type { AsyncUpdateSecurity } from './update-trust-client.js';
 import { publisherIdentitySha256 } from './github-update-discovery.js';
 import { AppUpdateController, type ManualUpdateAdapter } from './app-updates.js';
+import type { AuthorityStartupPhase } from './windows-protected-update-authority.js';
 import { GITHUB_UPDATE_SOURCE } from './publisher-update-config.js';
 import { createGitHubHttpsTransport } from './github-update-https.js';
 import type { GitHubTransport, GitHubUpdateSource } from './github-update-discovery.js';
@@ -54,9 +55,11 @@ export interface WindowsInstalledUpdateProvisioning extends Omit<WindowsUpdateNa
 }
 export async function createPublisherInstalledUpdateControllerAsync(provisioned: WindowsInstalledUpdateProvisioning | null,
   barrier: MainUpdateBarrier | undefined, shared: { adapter?: WindowsManualUpdateAdapter; initializing?: Promise<WindowsManualUpdateAdapter> },
-  report?: (phase: 'native-identity' | 'staging-acl' | 'ready' | 'refused' | WindowsQualificationDiagnostic) => void): Promise<AppUpdateController> {
+  report?: (phase: 'native-identity' | 'staging-acl' | 'ready' | 'refused' | WindowsQualificationDiagnostic) => void,
+  unavailableReason?: AuthorityStartupPhase): Promise<AppUpdateController> {
   const phase = (value: Parameters<NonNullable<typeof report>>[0]) => { try { report?.(value); } catch {} };
-  if (!GITHUB_UPDATE_SOURCE || !provisioned || !barrier || !provisioned.asynchronous) return createInstalledUpdateController(GITHUB_UPDATE_SOURCE,null);
+  if (!GITHUB_UPDATE_SOURCE || !provisioned || !barrier || !provisioned.asynchronous)
+    return new AppUpdateController({ source: GITHUB_UPDATE_SOURCE, transport: null, clock: null, ledger: null, adapter: null, unavailableReason });
   try {
     if (!shared.initializing) shared.initializing = (async () => {
       phase('native-identity');
@@ -65,7 +68,7 @@ export async function createPublisherInstalledUpdateControllerAsync(provisioned:
       const adapter = new WindowsManualUpdateAdapter({...provisioned,native});
       if (!await adapter.actionableAsync()) throw Error('installed-update-capabilities-unconfigured');
       shared.adapter=adapter; return adapter;
-    })();
+    })().catch(error=>{shared.initializing=undefined;throw error;});
     const adapter=await shared.initializing;
     if (!(adapter instanceof WindowsManualUpdateAdapter) || JSON.stringify(adapter.identity)!==JSON.stringify(provisioned.identity)) throw Error('installed-update-adapter-mismatch');
     phase('ready'); return createInstalledUpdateController(GITHUB_UPDATE_SOURCE,{...provisioned,adapter});
