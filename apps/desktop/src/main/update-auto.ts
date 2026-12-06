@@ -2,9 +2,9 @@ import type { AppUpdateState } from '@muse-code-desktop/shared-contracts';
 import type { AppUpdateController } from './app-updates.js';
 
 /**
- * MAIN-owned automatic update pass. At most one authenticated GitHub discovery
- * per application launch, started only after startup is ready; there are no
- * timers, no polling and no periodic checks anywhere in this path. A verified
+ * MAIN owns discovery after startup. A temporarily unavailable Windows service
+ * is probed again with capped backoff and a fresh protected session. An index request
+ * refused for rate limiting may retry once after GitHub's reset. A verified
  * eligible update is downloaded, cryptographically qualified and staged
  * automatically under the existing quarantine/native/ledger pipeline.
  *
@@ -39,12 +39,20 @@ export function createAutomaticUpdateDriver(options: {
   readonly controller: () => AppUpdateController | Promise<AppUpdateController>;
   /** Full-app liveness for network/staging phases; false during shutdown. */
   readonly running: () => boolean;
+  readonly scheduleRetry?: (callback: () => void, delayMs: number) => () => void;
 }): AutomaticUpdateDriver {
   let controller: AppUpdateController | undefined;
   let ran = false;
   let epoch = 0;
   let disposed = false;
   let unsubscribe: (() => void) | undefined;
+  let cancelRetry: (() => void) | undefined;
+  let attempts = 0;
+  const schedule = options.scheduleRetry ?? ((callback, delayMs) => {
+    const timer = setTimeout(callback, delayMs);
+    timer.unref();
+    return () => clearTimeout(timer);
+  });
   let displayed: AppUpdateState = { state: 'unconfigured', reason: 'trusted-release-not-configured' };
   const listeners = new Set<(state: AppUpdateState) => void>();
   const display = (value: AppUpdateState) => {
@@ -54,6 +62,38 @@ export function createAutomaticUpdateDriver(options: {
       : value.state === 'restart-awaiting-approval' ? { state: 'current', reason: 'update-prepared-for-normal-exit' } : { ...value };
     for (const listener of listeners) { try { listener({ ...displayed }); } catch {} }
   };
+  function retryAuthority(state: AppUpdateState) {
+    if (state.state !== 'disabled' || !['authority-helper-absent', 'authority-bootstrap', 'authority-observation'].includes(state.reason)) return;
+    const delays = [5000, 30000, 120000, 900000];
+    cancelRetry = schedule(() => {
+      cancelRetry = undefined;
+      if (!disposed && options.running()) void run();
+    }, delays[Math.min(attempts++, delays.length - 1)]);
+  }
+  async function run() {
+    const at = ++epoch;
+    const valid = () => !disposed && at === epoch && options.running();
+    unsubscribe?.();
+    controller?.invalidate();
+    controller = undefined;
+    try {
+      const created = await options.controller();
+      if (!valid()) { created.invalidate(); return; }
+      controller = created;
+      unsubscribe = created.subscribe(display);
+      display(created.presentation());
+      const resumed = await created.resumePrepared(valid);
+      if (!valid() || resumed.state === 'restart-awaiting-approval' || resumed.state === 'blocked') return;
+      if (resumed.state === 'disabled') { retryAuthority(resumed); return; }
+      const offered = await created.check(valid);
+      if (!valid()) return;
+      if (offered.state === 'verified-available' && offered.actionable) {
+        await created.action({ kind: 'download-install', token: offered.offerId, approved: true }, valid);
+      } else {
+        retryAuthority(offered);
+      }
+    } catch { if (valid()) display({ state: 'blocked', reason: 'automatic-update-start-failed' }); }
+  }
   const driver: AutomaticUpdateDriver = {
     get began() { return ran; },
     state: () => controller?.snapshot() ?? { state: 'unconfigured', reason: 'trusted-release-not-configured' },
@@ -63,33 +103,13 @@ export function createAutomaticUpdateDriver(options: {
     begin() {
       if (ran || disposed) return;
       ran = true;
-      const at = ++epoch;
-      const valid = () => !disposed && at === epoch && options.running();
-      void (async () => {
-        try {
-          const created = await options.controller();
-          if(!valid()){created.invalidate();return;}
-          controller = created;
-          unsubscribe = controller.subscribe(display);
-          display(controller.presentation());
-          const resumed = await controller.resumePrepared(valid);
-          if (!valid() || resumed.state === 'restart-awaiting-approval' || resumed.state === 'blocked' || resumed.state === 'disabled') return;
-          const offered = await controller.check(valid);
-          if (!valid()) return;
-          if (offered.state === 'verified-available' && offered.actionable) {
-            // MAIN policy authorization: eligible updates download and stage
-            // automatically. The single-use offer token was earned by this
-            // same pass and is never a renderer, profile or wire value.
-            await controller.action({ kind: 'download-install', token: offered.offerId, approved: true }, valid);
-          }
-        } catch { display({ state: 'blocked', reason: 'automatic-update-start-failed' }); }
-      })();
+      void run();
     },
     exitApplyCommit() {
       if (disposed || !controller || typeof controller.exitApply !== 'function') return null;
       try { return controller.exitApply(() => !disposed); } catch { return null; }
     },
-    dispose() { disposed = true; unsubscribe?.(); unsubscribe = undefined; controller = undefined; epoch++; listeners.clear(); },
+    dispose() { disposed = true; cancelRetry?.(); unsubscribe?.(); unsubscribe = undefined; controller?.invalidate(); controller = undefined; epoch++; listeners.clear(); },
   };
   return driver;
 }

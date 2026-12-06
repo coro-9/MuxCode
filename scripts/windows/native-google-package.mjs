@@ -35,7 +35,7 @@ export async function validateDesktopMember(asar,archive,entries,approval,offici
   try{manifest=JSON.parse(checkedFile(asar,archive,'package.json',131072));}catch{check(false);}
   check(manifest&&typeof manifest==='object'&&!Array.isArray(manifest));
   const matches=entries.filter(e=>e.path.toLowerCase()===member);
-  if(manifest.version!=='1.0.3'){
+  if(!['1.0.3','1.0.4'].includes(manifest.version)){
     check(matches.length===0);
     return entries;
   }

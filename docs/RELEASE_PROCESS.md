@@ -9,7 +9,8 @@ The versioned GitHub release carries the integrated Windows installer, protected
 | `muxcode-update.json`, `policy.json` | Signed release envelope and root-signed key policy consumed by protected updates. |
 | `MuxCode-<version>-source-and-notices.zip` | Corresponding source archives, third-party notices and redistribution materials. |
 | `MuxCode-<version>-Windows-x64-sbom.cdx.json` | CycloneDX inventory for the Windows candidate. |
-| `SHA256SUMS.txt` | Checksums of the seven other release files. |
+| `muxcode-installer.json` | Starting with 1.0.4, a detached Ed25519 statement binds the final integrated Setup executable, its byte count, version and exact full package digest to the official release. |
+| `SHA256SUMS.txt` | Checksums of the other release files, including the installer statement when present. |
 
 The release feed uses the exact repository and stable numeric version. The publisher must keep the signed release statement and initial policy current, retain consecutive signed policy revisions under `main/update-policies/` and verify anonymous access to the required files. An expired statement requires a renewed signature even if Setup and the package bytes remain identical.
 

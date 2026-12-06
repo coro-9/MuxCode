@@ -1,10 +1,24 @@
 import { request, type RequestOptions } from 'node:https';
-import type { ClientRequest, IncomingMessage } from 'node:http';
-import type { GitHubTransport } from './github-update-discovery.js';
+import type { ClientRequest, IncomingHttpHeaders, IncomingMessage } from 'node:http';
+import { GitHubRateLimitError, type GitHubTransport } from './github-update-discovery.js';
 
 /** MAIN-only test seam. Production always uses node:https with certificate
  * validation, no shared agent, credentials, cookies, proxy or redirects. */
 export type GitHubHttpsRequest = (url: URL, options: RequestOptions) => ClientRequest;
+
+function rateLimitDelay(headers: IncomingHttpHeaders): number | undefined {
+  // Use GitHub's clocks for scheduling only. The installed authority still
+  // supplies trusted time when validating the signed release after the wait.
+  const seconds = (value?: string | string[]) =>
+    typeof value === 'string' && /^\d{1,12}$/.test(value) ? Number(value) : undefined;
+  const retryAfter = seconds(headers['retry-after']);
+  const resetAt = seconds(headers['x-ratelimit-reset']);
+  const serverTime = Date.parse(headers.date ?? '');
+  const untilReset = resetAt !== undefined && Number.isFinite(serverTime) ? resetAt - serverTime / 1000 : undefined;
+  if (retryAfter === undefined && untilReset === undefined) return;
+  const wait = Math.max(1, retryAfter ?? 0, untilReset ?? 0);
+  return wait <= 3600 ? (wait + 1) * 1000 : undefined;
+}
 
 export function createGitHubHttpsTransport(requestHop: GitHubHttpsRequest = request, deadlineMs?: number, artifactDeadlineMs = deadlineMs === undefined ? 600_000 : deadlineMs): GitHubTransport {
   // Omitted duration uses production budgets even through the installed
@@ -42,7 +56,7 @@ export function createGitHubHttpsTransport(requestHop: GitHubHttpsRequest = requ
     // cap; an ambiguous smaller CDN body conservatively keeps the short bound.
     // This selects a duration only: URL, TLS, redirect and length checks remain
     // mandatory, and no progress/chunk resets the timer.
-    const artifact = parsed.hostname === 'github.com' && parsed.pathname.endsWith('-full.nupkg') ||
+    const artifact = parsed.hostname === 'github.com' && (parsed.pathname.endsWith('-full.nupkg') || parsed.pathname.endsWith('/MuxCode-Desktop-Windows-Setup-x64.exe')) ||
       parsed.hostname === 'release-assets.githubusercontent.com' && cap > 128 * 1024;
     const timer = setTimeout(() => fail(Error('update-deadline')), artifact ? artifactDeadlineMs : metadataDeadlineMs);
     timer.unref();
@@ -60,6 +74,11 @@ export function createGitHubHttpsTransport(requestHop: GitHubHttpsRequest = requ
         incoming.on('error', fail);
         incoming.on('close', () => { if (!closed && !incoming.complete) fail(Error('update-response-incomplete')); });
         if (terminalError || signal.aborted || closed) { incoming.destroy(); fail(Error('update-aborted')); return; }
+        if (parsed.hostname === 'api.github.com' && (incoming.statusCode === 429 ||
+            (incoming.statusCode === 403 && (incoming.headers['x-ratelimit-remaining'] === '0' ||
+              incoming.headers['retry-after'] !== undefined)))) {
+          fail(new GitHubRateLimitError(rateLimitDelay(incoming.headers))); return;
+        }
         const encoding = incoming.headers['content-encoding'];
         if (encoding !== undefined && encoding !== 'identity') { fail(Error('update-response-encoding')); return; }
         if (incoming.statusCode === 302) {

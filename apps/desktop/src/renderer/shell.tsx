@@ -164,6 +164,7 @@ import {
   type ProviderIdentity,
 } from './composer-identity.js';
 import { AppMenuBar, type CommandRegistry } from './app-menus.js';
+import { ManualUpdateControl, useAppUpdate } from './app-update-menu.js';
 import {CommandPalette,CurrentChatFind,shortcutCommand} from './productivity.js';
 import { PluginsGallery } from './plugins.js';
 import { InspectWorkspace } from './inspect-workspace.js';
@@ -522,6 +523,7 @@ export function Shell(props: ShellProps): React.ReactElement {
     | { name: 'inspect' }
     | { name: 'settings'; section: SettingsSection; returnKey: string }
   >({ name: 'chat' });
+  const appUpdate = useAppUpdate(props.appMode + ':' + route.name);
   // Personal MuxBot state lives at shell level so its rail/list and live
   // events stay warm across routes (Studio is a separate app mode).
   const personal = usePersonalMuxBot();
@@ -4159,8 +4161,9 @@ export function Shell(props: ShellProps): React.ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const menuBar = (
+    <>
     <AppMenuBar
-      updateScope={props.appMode + ":" + route.name}
+      update={appUpdate}
       t={t}
       registry={commands}
       recents={snap.projects.map((p) => ({ id: p.id, label: p.label }))}
@@ -4168,7 +4171,7 @@ export function Shell(props: ShellProps): React.ReactElement {
         setRoute({ name: 'chat' });
         void switchProject(id);
       }}
-    />
+    /><ManualUpdateControl t={t}/></>
   );
   const productivitySurface=<>{paletteOpen&&<CommandPalette commands={Object.values(commands)} onClose={()=>setPaletteOpen(false)}/>} {findOwner&&findOwner===convId&&route.name==='chat'&&props.appMode!=='muxbot'&&<CurrentChatFind owner={findOwner} messages={turns.map(x=>({id:x.id,text:[x.text,...(x.work??[]).map(w=>[w.title,w.command,w.output,w.stdout,w.stderr].filter(Boolean).join('\n'))].join('\n')}))} onClose={()=>{setFindOwner(null);document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus();}}/>}</>;
 
@@ -4181,7 +4184,7 @@ export function Shell(props: ShellProps): React.ReactElement {
       view={helpView}
       appVersion={props.appVersion}
       supportContact={props.runtime?.supportContact}
-      updateMessage={props.runtime?.updateAvailability?.message}
+      update={appUpdate.state}
       diagnostics={[
         `MuxCode ${props.appVersion ?? 'dev'}`,
         `Platform: Windows`,

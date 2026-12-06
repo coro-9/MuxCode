@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { runUpdateNativeProcess } from './update-native-process.js';
+import { UpdateAuthorityReadUnavailable } from './update-authority-read-error.js';
 import { WINDOWS_UPDATE_AUTHORITY } from './update-authority.generated.js';
 import { GITHUB_UPDATE_SOURCE } from './publisher-update-config.js';
 import { installedUpdateBinding } from './installed-update-binding.js';
@@ -16,6 +17,11 @@ import type { UpdateApplyAfterExitRequest } from './update-apply-contract.js';
 
 const qualificationRoot = 'C:\\ProgramData\\MuxCodeCampaign2Trust25';
 const productionRoot = 'C:\\ProgramData\\MuxCodeUpdateAuthority';
+const authorityStartupPhases = ['authority-protection', 'authority-helper-absent', 'authority-bootstrap', 'authority-identity', 'authority-observation', 'authority-evidence', 'authority-executable'] as const;
+export type AuthorityStartupPhase = typeof authorityStartupPhases[number];
+export function isAuthorityStartupPhase(phase: string): phase is AuthorityStartupPhase {
+  return authorityStartupPhases.some(item => item === phase);
+}
 const powershell = 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
 const denied = (): never => { throw Error('windows-update-authority-unavailable'); };
 /** Raised only before a mutating request is sent. Never represents an ambiguous transport result. */
@@ -115,11 +121,15 @@ function authorityChannel() {
     last = structuredClone(value?.evidence ?? value);
     return value;
   };
-  const rpcAsync = async (input: unknown, current?: () => boolean): Promise<any> => {
+  const rpcAsync = async (input: { kind: string; challenge: string; previousJson?: string; nextJson?: string }, current?: () => boolean, protectedReady?: () => void): Promise<any> => {
     await protectAsync();
     if (current && current() !== true) throw new UpdateAuthorityCancelled();
+    protectedReady?.();
     const raw = await runUpdateNativeProcess(bridge, ['rpc'], { input: JSON.stringify(input) + '\n', timeout: 30000,
-      maxBuffer: 32768, cwd: path.win32.dirname(bridge), env: { SystemRoot: 'C:\\Windows', WINDIR: 'C:\\Windows' } });
+      maxBuffer: 32768, cwd: path.win32.dirname(bridge), env: { SystemRoot: 'C:\\Windows', WINDIR: 'C:\\Windows' } }).catch(error => {
+        if (input.kind === 'ledger-read') throw new UpdateAuthorityReadUnavailable();
+        throw error;
+      });
     const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
     last = structuredClone(value?.evidence ?? value);
     return value;
@@ -186,7 +196,7 @@ function authorityChannel() {
     },
   });
   };
-  return { rpc, rpcAsync, finish };
+  return { bridge, rpc, rpcAsync, finish };
 }
 export function openInstalledAuthoritySession(): ProtectedAuthoritySession | null {
   const channel = authorityChannel();
@@ -194,9 +204,19 @@ export function openInstalledAuthoritySession(): ProtectedAuthoritySession | nul
   const nonce = randomUUID();
   return channel.finish(nonce, channel.rpc({ kind: 'bootstrap', challenge: nonce }));
 }
-export async function openInstalledAuthoritySessionAsync(): Promise<ProtectedAuthoritySession | null> {
+export async function openInstalledAuthoritySessionAsync(report?: (phase: AuthorityStartupPhase) => void): Promise<ProtectedAuthoritySession | null> {
   const channel = authorityChannel();
   if (!channel) return null;
   const nonce = randomUUID();
-  return channel.finish(nonce, await channel.rpcAsync({ kind: 'bootstrap', challenge: nonce }));
+  report?.('authority-protection');
+  try {
+    await fs.promises.lstat(channel.bridge);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    report?.('authority-helper-absent');
+    return null;
+  }
+  const response = await channel.rpcAsync({ kind: 'bootstrap', challenge: nonce }, undefined, () => report?.('authority-bootstrap'));
+  report?.('authority-identity');
+  return channel.finish(nonce, response);
 }

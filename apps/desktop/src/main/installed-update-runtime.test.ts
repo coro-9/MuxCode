@@ -7,11 +7,19 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { createInstalledUpdateController, createPublisherInstalledUpdateController, type InstalledUpdateCapabilities, type WindowsInstalledUpdateProvisioning } from './installed-update-runtime.js';
+import { createInstalledUpdateController, createPublisherInstalledUpdateController, createPublisherInstalledUpdateControllerAsync, type InstalledUpdateCapabilities, type WindowsInstalledUpdateProvisioning } from './installed-update-runtime.js';
 import { installedUpdateBinding } from './installed-update-binding.js';
 import { githubUpdateBinding } from './github-update-discovery.js';
 import { updateFixture } from './app-updates.fixture.js';
 import type { UpdateQualification } from './app-updates.js';
+
+test('protected authority refusals keep updates disabled and preserve the specific reason', async () => {
+  for (const reason of ['authority-protection', 'authority-helper-absent', 'authority-bootstrap', 'authority-identity', 'authority-observation', 'authority-executable'] as const) {
+    const controller = await createPublisherInstalledUpdateControllerAsync(null, undefined, {}, undefined, reason);
+    assert.deepEqual(await controller.check(() => true), { state: 'disabled', reason });
+  }
+});
+
 const roots:string[]=[];
 const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 afterEach(()=>{for(const root of roots.splice(0)){assert.ok(path.basename(root).startsWith('TEST-ONLY-installed-runtime-'));fs.rmSync(root,{recursive:true,force:true});}});

@@ -52,6 +52,7 @@ import type {
 
 const CHANNELS = [
   'app-update:open', 'app-update:status', 'app-update:action', 'app-update:close',
+  'app-update:manual-status', 'app-update:download-installer',
   'conv:file',
   'conv:reasoning',
   'provider:list', 'provider:connect', 'provider:cancelConnect', 'provider:disconnect', 'provider:models', 'provider:usage',
@@ -762,6 +763,16 @@ const api: PreloadApi = {
     }>;
   },
   appUpdateOpen: () => { assertChannel('app-update:open'); return ipcRenderer.invoke('app-update:open'); },
+  observeManualInstaller: listener=>{
+    let live=true,sequence=-1;
+    type Change={sequence:number;state:import('@muse-code-desktop/shared-contracts').ManualInstallerState};
+    const apply=(v:Change)=>{if(live && v && Number.isSafeInteger(v.sequence) && v.sequence>sequence){sequence=v.sequence;listener(v.state);}};
+    const changed=(_event:unknown,v:Change)=>apply(v);
+    ipcRenderer.on('app-update:manual-changed',changed);
+    void ipcRenderer.invoke('app-update:manual-status').then(apply,()=>{});
+    return ()=>{live=false;ipcRenderer.removeListener('app-update:manual-changed',changed);};
+  },
+  downloadVerifiedInstaller:()=>{assertChannel('app-update:download-installer');return ipcRenderer.invoke('app-update:download-installer');},
   observeAppUpdate: listener => {
     let live = true, lease: string | undefined, sequence = -1;
     type Change = { lease: string; sequence: number; state: import('@muse-code-desktop/shared-contracts').AppUpdateState };

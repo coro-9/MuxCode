@@ -23,10 +23,10 @@ describe('REL-002/REL-003 release facts composition', () => {
       assert.equal(facts(pkg({ supportContact: v })).state, 'invalid', JSON.stringify(v));
   });
 
-  it('always reports the honest disabled update availability', () => {
+  it('leaves Windows enrollment and update status to the live observer', () => {
     const u = inspectReleaseFacts(pkg({ supportContact: 'mailto:a@b.test' })).updateAvailability;
-    assert.equal(u.state, 'disabled');
-    assert.equal(u.reason, 'trusted-release-not-configured');
+    assert.equal(u.state, 'unknown');
+    assert.equal(u.reason, 'live-update-status-required');
     assert.equal(Object.isFrozen(u), true);
   });
 });

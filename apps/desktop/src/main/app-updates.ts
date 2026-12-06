@@ -8,6 +8,8 @@ import type { AuthenticatedUpdateMetadata } from './windows-update-workflow.js';
 import type { UpdateSecurityLedger, UpdateSecurityRecord } from './update-security-ledger.js';
 import type { UpdateAuthorization } from './update-key-policy.js';
 import type { AsyncUpdateSecurity } from './update-trust-client.js';
+import type { AuthorityStartupPhase } from './windows-protected-update-authority.js';
+import { UpdateAuthorityReadUnavailable } from './update-authority-read-error.js';
 
 export interface UpdateQualification {
   readonly sha256: string; readonly version: string; readonly certificateSha256: string;
@@ -53,6 +55,7 @@ export interface ManualUpdateAdapter {
   prepareExitApply?(qualification: UpdateQualification, current: () => boolean): () => void;
 }
 export interface AppUpdateDependencies {
+  readonly unavailableReason?: AuthorityStartupPhase;
   readonly asynchronous?: AsyncUpdateSecurity;
   /** Required by qualified production composition; optional only for the existing offline seam. */
   readonly authorize?: UpdateAuthorization;
@@ -123,9 +126,16 @@ export class AppUpdateController {
     return observed;
   }
   invalidate(reason = 'update-context-stale'): void {
+    this.clear({ state: 'blocked', reason });
+  }
+  private clear(state: AppUpdateState): void {
     this.abort.abort(); this.abort = new AbortController(); this.epoch++;
     this.checking = undefined;
-    this.offer = undefined; this.restart = undefined; this.state = { state: 'blocked', reason };
+    this.offer = undefined; this.restart = undefined; this.state = state;
+  }
+  private failRead(error: unknown, reason: string): void {
+    if (error instanceof UpdateAuthorityReadUnavailable) this.clear({ state: 'disabled', reason: 'authority-observation' });
+    else this.invalidate(reason);
   }
   private authorize(version: string, metadataSha256: string, expiresAt: number): void {
     if (this.deps.authorize && this.deps.authorize({ version, metadataSha256, expiresAt,
@@ -175,12 +185,15 @@ export class AppUpdateController {
     this.invalidate(); const epoch = this.epoch;
     const valid = () => epoch === this.epoch && !this.abort.signal.aborted && current();
     if (!validGitHubSource(this.source)) { this.state = { state: 'unconfigured', reason: 'trusted-release-not-configured' }; return {...this.state}; }
-    if (!this.configured()) { this.state = { state: 'disabled', reason: 'installed-security-capability-unconfigured' }; return {...this.state}; }
+    if (!this.configured()) { this.state = { state: 'disabled', reason: this.deps.unavailableReason ?? 'installed-security-capability-unconfigured' }; return {...this.state}; }
     this.state = { state: 'checking', reason: 'authenticating-release' };
     try {
       const { record, now } = await this.securityAsync();
       if(!valid()) throw Error('stale');
       const context: DiscoveryContext = { current: valid, signal: this.abort.signal, now: () => now,
+        rateLimitWait: waiting => {
+          if (valid()) this.state = { state: 'checking', reason: waiting ? 'waiting-for-github-rate-limit' : 'authenticating-release' };
+        },
         currentTime: async () => { const observed=await this.securityAsync(record); if(!valid()||observed.now<now) throw Error('clock-rollback'); return observed.now; },
         installedVersion: this.deps.adapter!.identity.version, lastAcceptedVersion: record.version, acceptedMetadataSha256: record.metadataSha256 };
       const receipt = await discoverGitHubUpdate(this.source!, this.deps.transport!, context);
@@ -194,7 +207,7 @@ export class AppUpdateController {
         this.offer = { id: randomUUID(), receipt, record };
         this.state = { state: 'verified-available', actionable: true, offerId: this.offer.id, version: receipt.descriptor.version, issuer: receipt.issuer };
       }
-    } catch { if (epoch === this.epoch) this.invalidate('update-check-rejected'); }
+    } catch (error) { if (epoch === this.epoch) this.failRead(error, 'update-check-rejected'); }
     return {...this.state};
   }
   async action(action: AppUpdateAction, current: () => boolean): Promise<AppUpdateState> {
@@ -312,7 +325,7 @@ export class AppUpdateController {
       await this.securityAsync(record,candidate.expiresAt,q.version,candidate.metadataSha256); if(!valid()) throw Error('stale');
       this.restart = { id: randomUUID(), qualification: Object.freeze({ ...q }), record, expiresAt: candidate.expiresAt };
       this.state = { state: 'restart-awaiting-approval', restartId: this.restart.id, version: q.version };
-    } catch { if (epoch === this.epoch) this.invalidate('update-resume-rejected'); }
+    } catch (error) { if (epoch === this.epoch) this.failRead(error, 'update-resume-rejected'); }
     return {...this.state};
   }
   /** Automatic-path apply at the committed normal-shutdown boundary. Unlike

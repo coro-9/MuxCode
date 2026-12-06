@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EventEmitter } from 'node:events';
 import childProcess from 'node:child_process';
+import fs from 'node:fs';
 import { deriveInstalledUpdateProvisioningAsync } from './update-provisioning.js';
 import { updateFixture } from './app-updates.fixture.js';
 import { AppUpdateController } from './app-updates.js';
+import { UpdateAuthorityReadUnavailable } from './update-authority-read-error.js';
 import { registerAppUpdateIpc } from './app-update-ipc.js';
 import { createAutomaticUpdateDriver } from './update-auto.js';
 const turn=()=>new Promise<void>(r=>setImmediate(r));
@@ -53,6 +55,40 @@ test('expired metadata after asynchronous time observation is refused before art
 test('revoked claim removes async offer details',async()=>{
   const x=await available();x.state.revoked=true;const state=await x.controller.snapshotAsync();assert.equal(state.state,'blocked');assert.ok(!('version'in state));
 });
+test('a lost read during local resume or remote discovery opens a fresh session before staging', async () => {
+  for (const failedRead of [1, 2, 3, 4]) {
+    const initial = fixture(), recovered = fixture();
+    initial.f.adapter.resumePrepared = async () => null;
+    initial.state.before = async () => {
+      if (initial.state.observations === failedRead) throw new UpdateAuthorityReadUnavailable();
+    };
+    let attempts = 0, retry: (() => void) | undefined;
+    const driver = createAutomaticUpdateDriver({
+      controller: () => (++attempts === 1 ? initial : recovered).controller, running: () => true,
+      scheduleRetry: (work, delay) => { assert.equal(delay, 5000); retry = work; return () => {}; },
+    });
+    try {
+      driver.begin();
+      for (let n = 0; n < 100 && !retry; n++) await turn();
+      assert.deepEqual(driver.presentation(), { state: 'disabled', reason: 'authority-observation' });
+      assert.equal(initial.state.commits, 0);
+      assert.deepEqual(initial.f.effects, []);
+      assert.ok(retry);
+      retry();
+      for (let n = 0; n < 100 && !recovered.state.commits; n++) await turn();
+      assert.equal(attempts, 2);
+      assert.equal(recovered.state.commits, 1);
+    } finally { driver.dispose(); }
+  }
+});
+test('invalid evidence is terminal even when its text resembles an unavailable service', async () => {
+  const x = fixture();
+  x.f.adapter.resumePrepared = async () => null;
+  x.state.before = async () => { throw Error('authority-observation'); };
+  const state = await x.controller.resumePrepared(() => true);
+  assert.deepEqual(state, { state: 'blocked', reason: 'update-resume-rejected' });
+  assert.equal(x.f.requests.length, 0);
+});
 test('stale status rejection cannot invalidate a preparation completed in the same epoch',async()=>{
   const x=await available(),gate=latch();let first=true;
   x.state.before=async()=>{if(first){first=false;await gate.wait;throw Error('obsolete observation');}};
@@ -85,14 +121,17 @@ test('disposing automatic driver during async factory cannot start work after sh
 });
 test('a missing protected Windows authority disables asynchronous provisioning without contacting the enrolled service',async t=>{
   let calls=0;
+  t.mock.method(fs.promises, 'lstat', async () => { throw Object.assign(Error('missing test bridge'), {code:'ENOENT'}); });
   t.mock.method(childProcess,'execFile',(...args: unknown[])=>{
     calls++;
     const complete=args.at(-1) as Function;
     complete(Object.assign(Error('synthetic missing authority'),{code:1}),Buffer.alloc(0),Buffer.alloc(0));
     return {};
   });
-  const result=await deriveInstalledUpdateProvisioningAsync({platform:'win32',isPackaged:true,version:'1.0.2',
+  const phases: string[] = [];
+  const result=await deriveInstalledUpdateProvisioningAsync({platform:'win32',isPackaged:true,version:'1.0.2',reportPhase: phase => phases.push(phase),
     execPath:'C:\\fixture\\app-1.0.2\\muxcode.exe',powershellExecutable:'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',systemRoot:'C:\\Windows'});
   assert.equal(result,null);
-  if(process.platform==='win32')assert.equal(calls,1);
+  assert.equal(calls,0);
+  if(process.platform==='win32')assert.equal(phases.at(-1),'authority-helper-absent');
 });
