@@ -22,6 +22,6 @@ jobs:
           if len(raw)>1048576:raise SystemExit('State size differs')
           record=json.loads(raw).get('lastSuccess') or {}
           now=time.time()
-          if (record.get('release')!=470711825 or not 0<=now-record.get('at',0)<43200 or
+          if (record.get('release')!=471344368 or not 0<=now-record.get('at',0)<43200 or
               record.get('expiresAt',0)/1000-now<=28800 or record.get('policyExpiresAt',0)/1000-now<=129600):
               raise SystemExit('Renewal freshness deadline approaching. Check publisher and policy.')

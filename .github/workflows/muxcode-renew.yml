@@ -11,8 +11,8 @@ jobs:
   renew:
     permissions:
       contents: write
-    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@0c4fe9c77779ba47cd2b01017c398d943273f43a
+    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@5e2e06dcd76bfeea42eed09a3a7a49a6219b243d
     secrets:
-      MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_5EE73508C6420C8017EB96619BFB74234FD214A2BF340CB521AB960DFACA0AC1 }}
+      MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_11E76EE69AB3CE4DFC7E95F795F37B378B7C646591B8F1EB43BE685B0D34953A }}
       MUXCODE_ESCROW_GATE_READ_TOKEN: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
       MUXCODE_ESCROW_GATE_ORIGIN: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
