@@ -134,7 +134,7 @@ export function matchesWorkspaceRelease(review, manifest, asarSha256, now) {
 export function matchesRestrictedWorkspaceRelease(review, manifest, app) {
   return exactFields(review, ['version','accessMode','sourceCommit','googleDesktopClientId','asarSha256',
     'executableSha256','mainBundleSha256','modeEvidenceSha256','flows']) &&
-    ['1.0.3','1.0.4'].includes(review.version) && manifest.version === review.version &&
+    ['1.0.3','1.0.4','1.0.5'].includes(review.version) && manifest.version === review.version &&
     review.accessMode === limitedAccess && manifest.config?.googleWorkspaceAccess === limitedAccess &&
     typeof review.sourceCommit === 'string' && /^[0-9a-f]{40}$/.test(review.sourceCommit) && digest(review.modeEvidenceSha256) &&
     typeof review.googleDesktopClientId === 'string' && review.googleDesktopClientId === manifest.config?.publisherOAuth?.googleDesktopClientId &&
