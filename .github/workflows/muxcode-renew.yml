@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: coro-9/MuxCode/.github/workflows/muxcode-reader.yml@10eaf9655c2ef316f0990b873b676e393cfd00ff
+    uses: coro-9/MuxCode/.github/workflows/muxcode-reader.yml@aa42e0e2f407fceff51c9ddebfb0aee11fdb8d3b
     secrets:
       gate_origin: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
       gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
@@ -51,6 +51,7 @@ jobs:
               raise ValueError("Unknown observer")
           run = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
           http = urllib.request.build_opener(Direct)
+          http.addheaders = [("User-Agent", "MuxCode-Release-Renewal/1.0 (coro-9/MuxCode)")]
           def call(path):
               req = urllib.request.Request(origin+path, data=json.dumps({"run":run}).encode(), headers={"Authorization":"Bearer "+os.environ["CONTROL"],"Content-Type":"application/json"})
               with http.open(req,timeout=12) as r:
