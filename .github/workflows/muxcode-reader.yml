@@ -27,6 +27,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, *args): return None
           http = urllib.request.build_opener(NoRedirect)
+          http.addheaders = [("User-Agent", "MuxCode-Release-Renewal/1.0 (coro-9/MuxCode)")]
           origin = os.environ["GATE"]
           if hashlib.sha256(origin.encode()).hexdigest() != "677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05":
               raise SystemExit("Unexpected gate origin")
