@@ -99,6 +99,46 @@ const reviewedWorkspaceReleases = Object.freeze([
         "evidenceSha256": "8c861b3f82ed9691ba4bfad16e39ab32adc3763c611f53482c982db59c7f846f"
       }
     }
+  },
+  {
+    "version": "1.0.5",
+    "sourceCommit": "f2820d7c3215673e97e2fb25907ac484a8aaa087",
+    "asarSha256": "20f7351bf77424a011627cf2a621612afaaa32cf2b1ee72d0c2d89abfa63a5e1",
+    "executableSha256": "cbab4cb5f5121e47668aca7f351a2e3cc0681b2ee60a0206228b3e15340740fd",
+    "mainBundleSha256": "683b3f0f6681aedc7a54792de662ee30aba966cf8b64ba4a23884c79b4de68b1",
+    "accessMode": "existing-grants-and-web",
+    "googleDesktopClientId": "895495946972-epmebsqi1jp60eh418d3gdvsi0rlot3n.apps.googleusercontent.com",
+    "modeEvidenceSha256": "4d98957b1de39458fdc33395afb6661023afb12fec3e9d10f16ef85ff07e7cdf",
+    "flows": {
+      "connection-identity-and-human-ui": {
+        "disposition": "on-device",
+        "evidenceSha256": "d90c1a0c4f18ef5a99d0e11e7baed34efb8ad3a35d583c19efdbb9d41380e758"
+      },
+      "codex-copilot-and-mcp-connector-tools": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "a605721674b679f29dbeab7bb8dd22cb2023c545af6f809b53b38e81f331ed7d"
+      },
+      "local-native-connector-and-optional-review": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "3929ffc2756dc11c0755b2ab8887802189050bdae4074eebe5e566e6fdff52cc"
+      },
+      "personal-gmail-and-drive-host-tools": {
+        "disposition": "host-only",
+        "evidenceSha256": "da25434b5022f4695e1a32956496ee9d032b9ca49c7755f110090a7ed9c4b926"
+      },
+      "personal-provider-interpretation-and-summary": {
+        "disposition": "on-device",
+        "evidenceSha256": "b72df6519c0302afa262d8e1c47e49e4ab97535b9a4f074e345ae7b9a8927e8b"
+      },
+      "history-resume-memory-and-provider-switch": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "c03a0f19f2673618ff2f86cb688391f3f742810d1487ff2d95a85ef5fb7c0b02"
+      },
+      "bot-channel-delivery-and-background-tasks": {
+        "disposition": "enforced-denial",
+        "evidenceSha256": "6b02fdea5c3edf30ab448cb8110cf47fe10c98de5d973288d5392d1b149fa9f3"
+      }
+    }
   }
 ]);
 

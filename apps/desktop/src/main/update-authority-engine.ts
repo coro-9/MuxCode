@@ -44,7 +44,7 @@ export function validateAuthorityObservation(installation: AuthorityInstallation
     issuer: c.publisher.issuer, revision: o.policy.revision, sha256: o.policy.sha256 }, o.time);
   return Object.freeze(o);
 }
-function ledger(observed: AuthorityObservation, expectedBinding: string): Readonly<UpdateSecurityRecord> {
+export function readAuthorityLedger(observed: AuthorityObservation, expectedBinding: string): Readonly<UpdateSecurityRecord> {
   if (typeof observed.ledgerJson !== 'string' || Buffer.byteLength(observed.ledgerJson) > 2048) return reject();
   const r = JSON.parse(observed.ledgerJson);
   if (JSON.stringify(r) !== observed.ledgerJson || !exactUpdateObject(r, ['revision','binding','version','metadataSha256','clock']) ||
@@ -77,7 +77,7 @@ export function validateAuthorityApply(installation: AuthorityInstallation, obse
         o.time.earliest < r.timeFloor.earliest || o.time.sequence < r.timeFloor.sequence || o.time.latest >= r.expiresAt) return reject();
     const policy = verifyUpdateKeyPolicy(o.policy.envelope, { rootPublicKeyPem: c.policyRootPublicKeyPem,
       issuer: c.publisher.issuer, revision: o.policy.revision, sha256: o.policy.sha256 }, o.time);
-    const accepted = ledger(o, c.binding);
+    const accepted = readAuthorityLedger(o, c.binding);
     // Preparation durably advances this exact accepted statement. No different
     // release, old statement, or mismatched profile copy can borrow its witness.
     if (accepted.version !== r.release.version || accepted.metadataSha256 !== r.release.metadataSha256 ||
