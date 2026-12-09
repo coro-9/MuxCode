@@ -9,19 +9,42 @@ jobs:
     if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
+    permissions:
+      contents: read
     steps:
-      - name: Check public success and expiration times
+      - name: Check public freshness and commissioned horizon
         shell: python -I {0}
+        env:
+          READER: ${{ github.token }}
         run: |
-          import json, time, urllib.request
-          url='https://raw.githubusercontent.com/coro-9/MuxCode/refs/heads/muxcode-renewal-state/state.json'
-          req=urllib.request.Request(url,headers={'Cache-Control':'no-cache'})
-          with urllib.request.urlopen(req,timeout=20) as r:
-              if r.status!=200 or r.geturl()!=url:raise SystemExit('Unexpected public state response')
-              raw=r.read(1048577)
-          if len(raw)>1048576:raise SystemExit('State size differs')
-          record=json.loads(raw).get('lastSuccess') or {}
+          import hashlib, json, os, re, time, urllib.request
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          http=urllib.request.build_opener(Direct)
+          def get(url,limit,api=False):
+              headers={'Cache-Control':'no-cache','User-Agent':'MuxCode-public-watchdog'}
+              if api:headers['Authorization']='Bearer '+os.environ['READER']
+              with http.open(urllib.request.Request(url,headers=headers),timeout=15) as r:
+                  data=r.read(limit+1)
+                  if r.status!=200 or r.geturl()!=url or len(data)>limit:raise ValueError('Invalid public response')
+                  return data
+          base='https://raw.githubusercontent.com/coro-9/MuxCode/refs/heads/'
+          release=json.loads(get('https://api.github.com/repos/coro-9/MuxCode/releases/latest',1048576,True))
+          state=json.loads(get(base+'muxcode-renewal-state/state.json',1048576))
           now=time.time()
-          if (record.get('release')!=471344368 or not 0<=now-record.get('at',0)<43200 or
-              record.get('expiresAt',0)/1000-now<=28800 or record.get('policyExpiresAt',0)/1000-now<=129600):
-              raise SystemExit('Renewal freshness deadline approaching. Check publisher and policy.')
+          success=state.get('lastSuccess') or {}
+          if (release['draft'] or release['prerelease'] or success.get('release')!=release['id'] or
+              not 0<=now-success.get('at',0)<43200 or success.get('expiresAt',0)/1000-now<=28800 or
+              success.get('policyExpiresAt',0)/1000-now<=129600):
+              raise SystemExit('Signed feed or last public readback deadline approaching')
+          for role in ('policy','release'):
+              pin=state['calendar'][role+'Pin']
+              if not re.fullmatch('[a-f0-9]{64}',pin):raise ValueError('Invalid calendar identity')
+              raw=get(base+'main/release-tools/calendars/'+pin+'/manifest.json',524288)
+              if hashlib.sha256(raw).hexdigest()!=pin:raise ValueError('Public calendar digest differs')
+              header=json.loads(raw)['header']
+              if header['role']!=role:raise ValueError('Calendar role differs')
+              days=(header['end']/1000-now)/86400
+              print(f'{role.capitalize()} calendar has {days:.1f} days remaining.')
+              if days<=7:raise SystemExit('Owner renewal required within seven days')
+              if days<=30:print('::warning::'+role+' calendar approaches its owner renewal deadline ('+('14' if days<=14 else '30')+' days).')

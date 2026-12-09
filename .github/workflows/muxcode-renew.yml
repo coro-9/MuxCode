@@ -8,11 +8,20 @@ concurrency:
   group: muxcode-public-release-renewal
   cancel-in-progress: false
 jobs:
-  renew:
+  reader:
+    permissions:
+      contents: read
+      id-token: write
+    uses: coro-9/MuxCode/.github/workflows/muxcode-reader.yml@aa42e0e2f407fceff51c9ddebfb0aee11fdb8d3b
+    secrets:
+      gate_origin: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
+      gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
+  publisher:
     permissions:
       contents: write
-    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@5e2e06dcd76bfeea42eed09a3a7a49a6219b243d
+    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@aa42e0e2f407fceff51c9ddebfb0aee11fdb8d3b
     secrets:
-      MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_11E76EE69AB3CE4DFC7E95F795F37B378B7C646591B8F1EB43BE685B0D34953A }}
-      MUXCODE_ESCROW_GATE_READ_TOKEN: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
-      MUXCODE_ESCROW_GATE_ORIGIN: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
+      gate_origin: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
+      gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
+      policy_writer: ${{ secrets.MUXCODE_ESCROW_WRITER_2CF710208B5248BB17D897DDAFFAA31D557FB73D79DC9DEA07173A1D8B7C5B68 }}
+      release_writer: ${{ secrets.MUXCODE_ESCROW_WRITER_5013E0E8CC99AD6D7055A93BACB12116A4FDB7B9DA3E62E353F0AC9A5AB4D97F }}
