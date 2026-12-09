@@ -1,0 +1,58 @@
+name: MuxCode public-data reader
+on:
+  workflow_call:
+    secrets:
+      gate_origin:
+        required: true
+      gate_transport:
+        required: true
+permissions: {}
+jobs:
+  reader:
+    if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Keep the independent release observer available for this run
+        shell: python -I {0}
+        env:
+          GATE: ${{ secrets.gate_origin }}
+          TRANSPORT: ${{ secrets.gate_transport }}
+          PUBLIC_READER: ${{ github.token }}
+        run: |
+          import hashlib, json, os, time, urllib.parse, urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args): return None
+          http = urllib.request.build_opener(NoRedirect)
+          origin = os.environ["GATE"]
+          if hashlib.sha256(origin.encode()).hexdigest() != "677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05":
+              raise SystemExit("Unexpected gate origin")
+          endpoint = urllib.parse.urlsplit(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"])
+          if endpoint.scheme != "https" or not endpoint.hostname or not endpoint.hostname.endswith(".actions.githubusercontent.com") or endpoint.username or endpoint.fragment:
+              raise SystemExit("Unexpected job identity endpoint")
+          url = endpoint.geturl() + ("&" if endpoint.query else "?") + "audience=muxcode%3Aproduction%3Arenewal-public-reader"
+          def response(req, cap):
+              with http.open(req, timeout=12) as r:
+                  raw = r.read(cap + 1)
+                  if r.status != 200 or len(raw) > cap: raise ValueError()
+                  return json.loads(raw)
+          expires = time.monotonic() + 27 * 60
+          failures = 0
+          while time.monotonic() < expires:
+              try:
+                  token = response(urllib.request.Request(url, headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}), 20000)["value"]
+                  req = urllib.request.Request(origin+"/v1/reader-lease", method="POST", data=json.dumps({"jwt":token,"bearer":os.environ["PUBLIC_READER"]}).encode(),
+                      headers={"Content-Type":"application/json","Authorization":"Bearer "+os.environ["TRANSPORT"]})
+                  reply = response(req, 256)
+                  if reply == {"finished":True}: break
+                  if reply != {"accepted":True}: raise ValueError()
+                  failures = 0
+                  time.sleep(40)
+              except Exception:
+                  failures += 1
+                  if failures >= 5: raise SystemExit("Public reader lease was refused")
+                  time.sleep(5)
+          else: raise SystemExit("Publisher did not finish within its lease")

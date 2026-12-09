@@ -1,12 +1,14 @@
-name: MuxCode pinned renewal worker
+name: MuxCode signed release publisher
 on:
   workflow_call:
     secrets:
-      MUXCODE_ESCROW_WRITER_SHARES:
+      gate_origin:
         required: true
-      MUXCODE_ESCROW_GATE_READ_TOKEN:
+      gate_transport:
         required: true
-      MUXCODE_ESCROW_GATE_ORIGIN:
+      policy_writer:
+        required: true
+      release_writer:
         required: true
 permissions: {}
 jobs:
@@ -17,58 +19,38 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Renew verified public release
+      - name: Publish due signed data and verify public readback
         shell: python -I {0}
         env:
-          MUXCODE_ESCROW_WRITER_SHARES: ${{ secrets.MUXCODE_ESCROW_WRITER_SHARES }}
-          MUXCODE_ESCROW_GATE_READ_TOKEN: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
-          MUXCODE_ESCROW_GATE_ORIGIN: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
-          MUXCODE_RENEWAL_CONTENTS_TOKEN: ${{ github.token }}
+          GATE: ${{ secrets.gate_origin }}
+          TRANSPORT: ${{ secrets.gate_transport }}
+          POLICY_WRITER: ${{ secrets.policy_writer }}
+          RELEASE_WRITER: ${{ secrets.release_writer }}
+          RELEASE_WRITER_TOKEN: ${{ github.token }}
         run: |
-          """Embedded inside the SHA-pinned reusable GitHub workflow. Standard library only."""
+          import hashlib, os, subprocess, tempfile, urllib.request, zipfile
           from pathlib import Path
-          import hashlib
-          import io
-          import os
-          import sys
-          import tempfile
-          import urllib.request
-          import zipfile
-
-          NODE_SHA="86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6"
-          NAMES={"proposal.cjs","renew.cjs","rotation.py","rotate.py","scheduler/public-github.py","policy-lineage.cjs",
-                 "hosted.py","git_journal.py","free_worker.py","launch.json","grant.json","original.json","original-sums.txt","pins.json"}
-
-          def fetch(url,pin,limit,destination):
-              class RefuseRedirect(urllib.request.HTTPRedirectHandler):
-                  def redirect_request(self,*args):return None
-              read=urllib.request.build_opener(RefuseRedirect)
-              digest=hashlib.sha256();size=0
-              with read.open(url,timeout=45) as response,destination.open("xb") as out:
-                  if response.status!=200:raise ValueError("Unexpected download response")
-                  while block:=response.read(1024*1024):
-                      size+=len(block)
-                      if size>limit:raise ValueError("Public download exceeds limit")
-                      digest.update(block);out.write(block)
-              if size==0 or digest.hexdigest()!=pin:raise ValueError("Pinned public download differs")
-
-          def main(config):
-              if not (sys.platform=="win32" and os.environ["GITHUB_REPOSITORY"]=="coro-9/MuxCode" and
-                      os.environ["GITHUB_REPOSITORY_ID"]=="1462828461" and os.environ["GITHUB_REF"]=="refs/heads/main"
-                      and os.environ["GITHUB_EVENT_NAME"] in ("schedule","workflow_dispatch")):raise ValueError("Invalid workflow context")
-              with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"],prefix="mux-renew-") as tmp:
-                  base=Path(tmp);work=base/"state";root=base/"worker";work.mkdir();root.mkdir()
-                  fetch("https://raw.githubusercontent.com/coro-9/MuxCode/"+config["bundleCommit"]+"/release-tools/renewal-worker.zip",
-                        config["bundleSha256"],8*1024*1024,base/"public.zip")
-                  with zipfile.ZipFile(base/"public.zip") as z:
-                      names=NAMES|({"escrow.json","slot_writer.py","open-slot.cjs"} if "escrowGrantId" in config else set())
-                      if set(z.namelist())!=names or len(z.infolist())!=len(names):raise ValueError("Unexpected worker files")
-                      for item in z.infolist():
-                          if not 0<item.file_size<=8*1024*1024:raise ValueError("Unexpected member size")
-                          target=root/item.filename;target.parent.mkdir(exist_ok=True)
-                          with target.open("xb") as out:out.write(z.read(item))
-                  fetch("https://nodejs.org/dist/v24.22.3/win-x64/node.exe",NODE_SHA,160*1024*1024,root/"node.exe")
-                  sys.path.insert(0,str(root));from free_worker import execute
-                  execute(root,config,work)
-
-          main({'bundleCommit': '1f9ca6010ae5150a1517723369f7ec58e1e53187', 'stateGenesis': 'b71933475403800280b3a7b184e1afecbaa588da', 'bundleSha256': '7d08d004720f136c1b58eeee707f0b3346180c9f9e9e333a09fa6903923ae3a9', 'escrowGrantId': '11e76ee69ab3ce4dfc7e95f795f37b378b7c646591b8f1eb43be685b0d34953a', 'gateOriginSha256': '677f0e21aaf90439052300662867b97d0d600ff740819504e4038be429b58b05', 'writerSharesSha256': '0cb1983a0bee6a9e78c35784ad554633730165abf00800a76b37541821f713e7'})
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          http=urllib.request.build_opener(NoRedirect)
+          def fetch(url,sha,cap,target):
+              digest=hashlib.sha256()
+              with http.open(url,timeout=40) as r,target.open("xb") as f:
+                  if r.status!=200:raise ValueError("Pinned download failed")
+                  n=0
+                  while b:=r.read(1024*1024):
+                      n+=len(b)
+                      if n>cap:raise ValueError("Download exceeds limit")
+                      f.write(b);digest.update(b)
+              if not n or digest.hexdigest()!=sha:raise ValueError("Digest mismatch")
+          with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
+              stage=Path(tmp)
+              fetch("https://raw.githubusercontent.com/coro-9/MuxCode/7397649bd594eec2d7f1d30530486b64f56449ed/release-tools/annual-publisher.zip","e379690716c6d5580fc129179d4e4b9bb260201ca80dc167f38b77ae78cd6c54",8*1024*1024,stage/"public.zip")
+              files={"publisher.mjs","commission.json","policy-manifest.json","policy-ciphertexts.json","release-manifest.json","release-ciphertexts.json"}
+              with zipfile.ZipFile(stage/"public.zip") as z:
+                  if set(z.namelist())!=files or len(z.infolist())!=len(files):raise ValueError("Unexpected bundle members")
+                  for f in z.infolist():
+                      if not 0<f.file_size<=4*1024*1024:raise ValueError("Oversized bundle member")
+                      with (stage/f.filename).open("xb") as out:out.write(z.read(f))
+              fetch("https://nodejs.org/dist/v24.22.3/win-x64/node.exe","86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",160*1024*1024,stage/"node.exe")
+              subprocess.run([str(stage/"node.exe"),str(stage/"publisher.mjs")],cwd=stage,check=True)
