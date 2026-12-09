@@ -6,6 +6,8 @@
 
 <p align="center"><a href="https://github.com/coro-9/MuxCode/releases/latest/download/MuxCode-Desktop-Windows-Setup-x64.exe"><img src="docs/media/download-windows.svg" width="360" alt="Download the MuxCode installer for Windows x64"></a></p>
 
+<p align="center"><a href="https://github.com/coro-9/MuxCode/releases/latest"><img src="https://img.shields.io/github/v/release/coro-9/MuxCode?display_name=tag&amp;label=Latest%20release" alt="Latest official MuxCode release"></a></p>
+
 <p align="center">Click the button above, then open <strong>MuxCode-Desktop-Windows-Setup-x64.exe</strong> from Downloads.<br>GitHub’s “Code → Download ZIP” contains source files for developers.</p>
 
 <p align="center"><a href="docs/INSTALL.md">Installation guide &amp; checksum</a> · <a href="docs/media/muxcode-launch.mp4">Watch the 38-second demo</a></p>
@@ -24,7 +26,7 @@ A code change starts with a conversation, but the work lives in a project. MuxCo
 2. Run Setup under the Windows account that will use MuxCode. Approve the Windows administrator prompt to finish configuring protected updates.
 3. Open MuxCode, choose a project folder and select **Connect** for the provider you want to use. Choose an available model and send your first task.
 
-**Updates in 1.0.2.** Setup enrolls your installation with the administrator approval. Windows then retrieves signed policy renewals in the background, and MuxCode checks for new releases once on normal startup. [How Windows updates work](docs/UPDATES.md)
+**Windows updates.** Setup enrolls your installation with administrator approval. Windows retrieves signed policy renewals in the background. MuxCode checks for updates on normal startup and offers **Download Update** when it verifies a newer release. [How Windows updates work](docs/UPDATES.md)
 
 ## Coding · From a prompt to a patch
 
