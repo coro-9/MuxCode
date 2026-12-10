@@ -57,3 +57,26 @@ jobs:
       gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
       policy_writer: ${{ secrets.MUXCODE_ESCROW_WRITER_2CF710208B5248BB17D897DDAFFAA31D557FB73D79DC9DEA07173A1D8B7C5B68 }}
       release_writer: ${{ secrets.MUXCODE_ESCROW_WRITER_5013E0E8CC99AD6D7055A93BACB12116A4FDB7B9DA3E62E353F0AC9A5AB4D97F }}
+  arm-fallback:
+    needs: [reader, publisher]
+    if: always() && !cancelled() && github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Arm the hosted four-hour fallback
+        shell: python -I {0}
+        env:
+          DISPATCH: ${{ github.token }}
+        run: |
+          import os, urllib.request
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args): return None
+          url = 'https://api.github.com/repos/coro-9/MuxCode/actions/workflows/muxcode-renew-fallback.yml/dispatches'
+          headers = {'Authorization':'Bearer '+os.environ['DISPATCH'], 'Content-Type':'application/json',
+                     'User-Agent':'MuxCode-renewal-scheduler','Accept':'application/vnd.github+json'}
+          req = urllib.request.Request(url,data=b'{"ref":"main"}',headers=headers,method='POST')
+          with urllib.request.build_opener(Direct).open(req,timeout=20) as res:
+              if res.status not in (200,204): raise ValueError('Fallback dispatch refused')
+          print('Requested the hosted fallback timer on main.')

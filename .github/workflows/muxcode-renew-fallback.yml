@@ -1,19 +1,10 @@
 name: MuxCode renewal fallback timer
 on:
-  workflow_run:
-    workflows: ['MuxCode release renewal']
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
 permissions: {}
 jobs:
   dispatch:
-    if: >-
-      github.repository_id == '1462828461' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-       ((github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') &&
-        github.event.workflow_run.head_repository.id == 1462828461 &&
-        github.event.workflow_run.path == '.github/workflows/muxcode-renew.yml'))
+    if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
     concurrency:
       group: muxcode-renewal-fallback-timer
       cancel-in-progress: true
