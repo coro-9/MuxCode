@@ -1,0 +1,58 @@
+name: MuxCode renewal fallback timer
+on:
+  workflow_run:
+    workflows: ['MuxCode release renewal']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: muxcode-renewal-fallback-timer
+  cancel-in-progress: true
+jobs:
+  dispatch:
+    if: >-
+      github.repository_id == '1462828461' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.head_repository.id == 1462828461 &&
+        github.event.workflow_run.path == '.github/workflows/muxcode-renew.yml'))
+    environment: muxcode-renewal-fallback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Request a renewal if the publisher has gone quiet
+        shell: python -I {0}
+        env:
+          DISPATCH: ${{ github.token }}
+        run: |
+          import datetime, json, os, time, urllib.request
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args): return None
+          http = urllib.request.build_opener(Direct)
+          workflow = 'https://api.github.com/repos/coro-9/MuxCode/actions/workflows/muxcode-renew.yml'
+          headers = {'Authorization':'Bearer '+os.environ['DISPATCH'], 'Accept':'application/vnd.github+json',
+                     'User-Agent':'MuxCode-renewal-timer','Cache-Control':'no-cache'}
+          def read(url):
+              with http.open(urllib.request.Request(url,headers=headers),timeout=20) as res:
+                  raw = res.read(262145)
+                  if res.status != 200 or len(raw)>262144: raise ValueError('Invalid GitHub response')
+                  return json.loads(raw)
+          if read(workflow)['state'] != 'active':
+              print('Production renewal is disabled.')
+              raise SystemExit(0)
+          runs = read(workflow+'/runs?branch=main&per_page=1')['workflow_runs']
+          if len(runs)!=1: raise ValueError('Missing production renewal history')
+          last = runs[0]
+          if last['repository']['id']!=1462828461 or last['head_branch']!='main':
+              raise ValueError('Unexpected production run')
+          started = datetime.datetime.fromisoformat(last['created_at']).timestamp()
+          if last['status']!='completed' or time.time()-started<3600:
+              print('A production renewal is active or started within the last hour.')
+              raise SystemExit(0)
+          req = urllib.request.Request(workflow+'/dispatches',method='POST',data=b'{"ref":"main"}',
+                                       headers={**headers,'Content-Type':'application/json'})
+          with http.open(req,timeout=20) as res:
+              if res.status not in (200,204): raise ValueError('Renewal dispatch refused')
+          print('Requested the pinned production renewal on main.')
