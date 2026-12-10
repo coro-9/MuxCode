@@ -45,7 +45,7 @@ jobs:
               if not n or digest.hexdigest()!=sha:raise ValueError("Digest mismatch")
           with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
               stage=Path(tmp)
-              fetch("https://raw.githubusercontent.com/coro-9/MuxCode/7397649bd594eec2d7f1d30530486b64f56449ed/release-tools/annual-publisher.zip","e379690716c6d5580fc129179d4e4b9bb260201ca80dc167f38b77ae78cd6c54",8*1024*1024,stage/"public.zip")
+              fetch("https://raw.githubusercontent.com/coro-9/MuxCode/547aa2d39097a2486d35cc4a43bf14a82c9f90ad/release-tools/annual-publisher.zip","5c6e8c637387af678a5fa8c4190bc0eb3ad883cc4a539576ad90d4e42093b04a",8*1024*1024,stage/"public.zip")
               files={"publisher.mjs","commission.json","policy-manifest.json","policy-ciphertexts.json","release-manifest.json","release-ciphertexts.json"}
               with zipfile.ZipFile(stage/"public.zip") as z:
                   if set(z.namelist())!=files or len(z.infolist())!=len(files):raise ValueError("Unexpected bundle members")
