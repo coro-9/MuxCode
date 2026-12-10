@@ -1,14 +1,45 @@
 name: MuxCode release renewal
 on:
   schedule:
-    - cron: '23 1,7,13,19 * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: muxcode-public-release-renewal
   cancel-in-progress: false
 jobs:
+  wait-for-lease:
+    if: github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Allow any previous publisher lease to expire
+        shell: python -I {0}
+        env:
+          READER: ${{ github.token }}
+        run: |
+          import json, os, time, urllib.request
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args): return None
+          url = 'https://api.github.com/repos/coro-9/MuxCode/contents/state.json?ref=muxcode-renewal-state'
+          headers = {'Accept':'application/vnd.github.raw+json','Cache-Control':'no-cache',
+                     'User-Agent':'MuxCode-renewal-scheduler','Authorization':'Bearer '+os.environ['READER']}
+          with urllib.request.build_opener(Direct).open(urllib.request.Request(url,headers=headers),timeout=20) as res:
+              data = res.read(1048577)
+              if res.status != 200 or len(data)>1048576: raise ValueError('Invalid journal response')
+          lease = json.loads(data)['lease']
+          if lease is not None:
+              until = lease['until']
+              if type(until) is not int: raise ValueError('Invalid lease deadline')
+              seconds = max(0, until + 2 - int(time.time()))
+              if seconds > 32*60+5: raise ValueError('Unexpected lease duration')
+              if seconds:
+                  print(f'Waiting {seconds} seconds for the previous lease.', flush=True)
+                  time.sleep(seconds)
   reader:
+    needs: wait-for-lease
     permissions:
       contents: read
       id-token: write
@@ -17,9 +48,10 @@ jobs:
       gate_origin: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
       gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}
   publisher:
+    needs: wait-for-lease
     permissions:
       contents: write
-    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@aa42e0e2f407fceff51c9ddebfb0aee11fdb8d3b
+    uses: coro-9/MuxCode/.github/workflows/muxcode-renew-worker.yml@62f77e6850aa8c13d36b1dd8a6127510bc0b7e93
     secrets:
       gate_origin: ${{ secrets.MUXCODE_ESCROW_GATE_ORIGIN }}
       gate_transport: ${{ secrets.MUXCODE_ESCROW_GATE_READ_TOKEN }}

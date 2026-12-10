@@ -11,8 +11,11 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: read
+    outputs:
+      renewal_due: ${{ steps.freshness.outputs.renewal_due }}
     steps:
       - name: Check public freshness and commissioned horizon
+        id: freshness
         shell: python -I {0}
         env:
           READER: ${{ github.token }}
@@ -30,12 +33,18 @@ jobs:
                   return data
           base='https://raw.githubusercontent.com/coro-9/MuxCode/refs/heads/'
           release=json.loads(get('https://api.github.com/repos/coro-9/MuxCode/releases/latest',1048576,True))
-          state=json.loads(get(base+'muxcode-renewal-state/state.json',1048576))
+          tip=json.loads(get('https://api.github.com/repos/coro-9/MuxCode/git/ref/heads/muxcode-renewal-state',16384,True))
+          if (tip['ref']!='refs/heads/muxcode-renewal-state' or tip['object']['type']!='commit' or
+              not re.fullmatch('[a-f0-9]{40}',tip['object']['sha'])): raise ValueError('Invalid journal ref')
+          state=json.loads(get('https://raw.githubusercontent.com/coro-9/MuxCode/'+tip['object']['sha']+'/state.json',1048576))
           now=time.time()
           success=state.get('lastSuccess') or {}
-          if (release['draft'] or release['prerelease'] or success.get('release')!=release['id'] or
-              not 0<=now-success.get('at',0)<43200 or success.get('expiresAt',0)/1000-now<=28800 or
+          if release['draft'] or release['prerelease'] or success.get('release')!=release['id']:
+              raise SystemExit('Official release differs from the protected receipt')
+          if (not 0<=now-success.get('at',0)<43200 or success.get('expiresAt',0)/1000-now<=28800 or
               success.get('policyExpiresAt',0)/1000-now<=129600):
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf8') as out:
+                  print('renewal_due=true',file=out)
               raise SystemExit('Signed feed or last public readback deadline approaching')
           for role in ('policy','release'):
               pin=state['calendar'][role+'Pin']
@@ -48,3 +57,26 @@ jobs:
               print(f'{role.capitalize()} calendar has {days:.1f} days remaining.')
               if days<=7:raise SystemExit('Owner renewal required within seven days')
               if days<=30:print('::warning::'+role+' calendar approaches its owner renewal deadline ('+('14' if days<=14 else '30')+' days).')
+  request-renewal:
+    needs: check
+    if: failure() && needs.check.outputs.renewal_due == 'true' && github.repository_id == '1462828461' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the production renewal on main
+        shell: python -I {0}
+        env:
+          DISPATCH: ${{ github.token }}
+        run: |
+          import os, urllib.request
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args): return None
+          url = 'https://api.github.com/repos/coro-9/MuxCode/actions/workflows/muxcode-renew.yml/dispatches'
+          headers = {'Authorization':'Bearer '+os.environ['DISPATCH'], 'Content-Type':'application/json',
+                     'User-Agent':'MuxCode-renewal-recovery','Accept':'application/vnd.github+json'}
+          req = urllib.request.Request(url,data=b'{"ref":"main"}',headers=headers,method='POST')
+          with urllib.request.build_opener(Direct).open(req,timeout=20) as res:
+              if res.status not in (200,204): raise ValueError('Renewal dispatch refused')
+          print('Requested a new publisher and independent reader on main.')
