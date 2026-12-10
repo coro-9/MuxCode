@@ -6,16 +6,17 @@ on:
     types: [completed]
   workflow_dispatch:
 permissions: {}
-concurrency:
-  group: muxcode-renewal-fallback-timer
-  cancel-in-progress: true
 jobs:
   dispatch:
     if: >-
       github.repository_id == '1462828461' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.head_repository.id == 1462828461 &&
+       ((github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') &&
+        github.event.workflow_run.head_repository.id == 1462828461 &&
         github.event.workflow_run.path == '.github/workflows/muxcode-renew.yml'))
+    concurrency:
+      group: muxcode-renewal-fallback-timer
+      cancel-in-progress: true
     environment: muxcode-renewal-fallback
     runs-on: ubuntu-24.04
     timeout-minutes: 2
